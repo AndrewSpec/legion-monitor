@@ -173,6 +173,10 @@ pub const KNOWN: &[Desc] = &[
     d(0x1b, Section::Color, Kind::Continuous),
     // Inputs
     d(0x60, Section::Inputs, Kind::Choice),
+    // USB charging and upstream routing encode vendor-specific fields; they
+    // must not be presented as generic writable sliders or power toggles.
+    d(0xec, Section::Inputs, Kind::ReadOnly),
+    d(0xed, Section::Inputs, Kind::ReadOnly),
     // Multi-view
     d(0xf0, Section::MultiView, Kind::ReadOnly),
     d(0xf2, Section::MultiView, Kind::Toggle),
@@ -374,6 +378,11 @@ pub fn split_layout_for(value: u16) -> Option<SplitLayout> {
 pub const FEATURE_INDEX: u8 = 0xf8;
 /// F7 carries the value of the feature selected through F8.
 pub const FEATURE_VALUE: u8 = 0xf7;
+pub const DP_VERSION_FEATURE: u16 = 0x0b;
+pub const USB_SPEED_FEATURE: u16 = 0x0d;
+/// Port settings with a known value map on the R45w-30. Do not add True
+/// Split here: selecting its index during refresh can disturb later reads.
+pub const R45W_PORT_FEATURES: [u16; 2] = [DP_VERSION_FEATURE, USB_SPEED_FEATURE];
 /// Feature index 0x15 is the monitor's hardware True Split.
 ///
 /// The app enables it from the Multi-view page while USB-C is active. The
@@ -457,16 +466,27 @@ pub struct FeatureDef {
     pub options: &'static [(u16, &'static str)],
 }
 
+impl FeatureDef {
+    /// The R45w-30 advertises a subset of Lenovo's family-wide value list.
+    pub fn options_for(&self, r45w_30: bool) -> &'static [(u16, &'static str)] {
+        match (r45w_30, self.index) {
+            (true, DP_VERSION_FEATURE) => &[(0, "DP 1.2"), (1, "DP 1.4")],
+            (true, USB_SPEED_FEATURE) => &[(0, "USB 2.0"), (2, "USB 3.2")],
+            _ => self.options,
+        }
+    }
+}
+
 pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
-        index: 0x0b,
+        index: DP_VERSION_FEATURE,
         name: Key::FnDpSelect,
         hint: Key::HintDpSelect,
         section: Section::Inputs,
         options: &[(0, "DP 1.2"), (1, "DP 1.4"), (2, "DP 1.1")],
     },
     FeatureDef {
-        index: 0x0d,
+        index: USB_SPEED_FEATURE,
         name: Key::FnUsbSpeed,
         hint: Key::HintUsbSpeed,
         section: Section::Inputs,

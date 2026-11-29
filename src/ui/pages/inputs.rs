@@ -74,6 +74,23 @@ impl App {
                 }
             });
         }
+
+        if matches!(&self.conn, Conn::Ok(monitor) if monitor.is_r45w_30()) {
+            ui.add_space(16.0);
+            card_titled(ui, self.t(Key::CardPortOsd), |ui| {
+                ui.label(
+                    RichText::new(self.t(Key::MirroredPowerHint))
+                        .size(12.0)
+                        .color(TEXT),
+                );
+                ui.add_space(8.0);
+                ui.label(
+                    RichText::new(self.t(Key::OtherPortOsdHint))
+                        .size(11.0)
+                        .color(FAINT),
+                );
+            });
+        }
     }
 
     // ── page: multi-view ──────────────────────────────────────────────────

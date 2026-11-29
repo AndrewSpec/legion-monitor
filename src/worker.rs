@@ -11,6 +11,7 @@ use std::time::Duration;
 
 /// Codes we always want to know (in addition to what the monitor reports).
 const ALWAYS: [u8; 7] = ddc::CORE;
+const FEATURE_INDEX_SETTLE: Duration = Duration::from_millis(150);
 
 pub enum Cmd {
     Init,
@@ -119,8 +120,8 @@ pub enum Ev {
     Busy(bool),
     Notice(Key, String, bool),
     Log(LogLine),
-    /// Value read back from `0xF7` after a feature write. `None` means the
-    /// monitor did not answer (a True Split can take the link down).
+    /// Value read from `0xF7` for the selected feature. `None` means no
+    /// verified reading is available (a True Split can take the link down).
     Feature {
         index: u16,
         value: Option<u16>,
@@ -199,6 +200,7 @@ impl Worker {
                             if let Some(m) = &mon {
                                 let vals = read_codes(m.display, &caps);
                                 let _ = etx.send(Ev::Values(vals));
+                                refresh_port_features(m, &caps, &etx);
                             }
                             let _ = etx.send(Ev::Busy(false));
                         }
@@ -245,9 +247,26 @@ impl Worker {
                             // refresh before F8/F7 makes the monitor re-enumerate
                             // at the wrong moment, so the mode is activated first
                             // and the two new screens are switched to 60 Hz below.
-                            // Lenovo's 0xFA mutex uses feature << 8; F8 features
-                            // therefore use 0xF700 | index (True Split 0xF715).
-                            if ddc::locked(m.display, 0xf700 | (index & 0xff)) {
+                            let port_feature = catalog::R45W_PORT_FEATURES.contains(&index);
+                            if m.is_r45w_30()
+                                && port_feature
+                                && (!caps.has_indexed_features()
+                                    || !port_feature_value_is_valid(index, value))
+                            {
+                                let _ = etx.send(Ev::Notice(Key::WriteFailed, String::new(), true));
+                                let _ = etx.send(Ev::Busy(false));
+                                continue;
+                            }
+                            // Lenovo's 0xFA mutex query is 0xF700 | index.
+                            let token = 0xf700 | (index & 0xff);
+                            let locked = if port_feature {
+                                // DP Select and USB Select return F701, not the
+                                // query with its low bit set, when locked.
+                                ddc::locked_with_reply(m.display, token, 0xf701)
+                            } else {
+                                ddc::locked(m.display, token)
+                            };
+                            if locked {
                                 let _ = etx.send(Ev::Notice(Key::ErrLocked, String::new(), true));
                                 let _ = etx.send(Ev::Busy(false));
                                 continue;
@@ -275,13 +294,11 @@ impl Worker {
                                 // The index needs a moment to latch before the
                                 // value write; the value write itself lands
                                 // slower on this monitor.
-                                thread::sleep(Duration::from_millis(if code
-                                    == catalog::FEATURE_INDEX
-                                {
-                                    150
+                                thread::sleep(if code == catalog::FEATURE_INDEX {
+                                    FEATURE_INDEX_SETTLE
                                 } else {
-                                    500
-                                }));
+                                    Duration::from_millis(500)
+                                });
                             }
                             if index_failed.is_some() {
                                 let _ = etx.send(Ev::Notice(
@@ -376,7 +393,13 @@ impl Worker {
                                 // readback is expected and not a failed write.
                                 (Key::WriteUnconfirmed, true)
                             };
-                            let _ = etx.send(Ev::Notice(key, String::new(), error));
+                            let argument = if key == Key::WriteConfirmed { "1" } else { "" };
+                            let _ = etx.send(Ev::Notice(key, argument.to_owned(), error));
+                            if m.is_r45w_30() && port_feature {
+                                got = got.filter(|value| port_feature_value_is_valid(index, *value));
+                                // Bandwidth changes can renegotiate the video link.
+                                let _ = etx.send(Ev::Displays(topology::scan(&m.connector)));
+                            }
                             let _ = etx.send(Ev::Feature { index, value: got });
                             if index == catalog::TRUE_SPLIT_FEATURE {
                                 thread::sleep(Duration::from_millis(1500));
@@ -1151,6 +1174,37 @@ fn settle() {
     thread::sleep(Duration::from_millis(1600));
 }
 
+fn port_feature_value_is_valid(index: u16, value: u16) -> bool {
+    catalog::FEATURES
+        .iter()
+        .find(|feature| feature.index == index)
+        .is_some_and(|feature| feature.options_for(true).iter().any(|(v, _)| *v == value))
+}
+
+fn refresh_port_features(monitor: &Monitor, caps: &Capabilities, events: &Sender<Ev>) {
+    let supported = monitor.is_r45w_30() && caps.has_indexed_features();
+    for index in catalog::R45W_PORT_FEATURES {
+        let value = if supported {
+            match ddc::set(monitor.display, catalog::FEATURE_INDEX, index) {
+                Ok(()) => {
+                    thread::sleep(FEATURE_INDEX_SETTLE);
+                    ddc::read(monitor.display, &[catalog::FEATURE_VALUE])
+                        .get(&catalog::FEATURE_VALUE)
+                        .map(|v| v.value)
+                        .filter(|value| port_feature_value_is_valid(index, *value))
+                }
+                Err(error) => {
+                    let _ = events.send(Ev::Log(LogLine::Text(error)));
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        let _ = events.send(Ev::Feature { index, value });
+    }
+}
+
 fn codes_to_read(caps: &Capabilities) -> Vec<u8> {
     let mut codes: Vec<u8> = ALWAYS.to_vec();
     for (code, _) in &caps.features {
@@ -1186,6 +1240,16 @@ fn read_codes(display: u32, caps: &Capabilities) -> BTreeMap<u8, VcpValue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r45w_port_values_do_not_include_unsupported_link_modes() {
+        assert!(port_feature_value_is_valid(catalog::USB_SPEED_FEATURE, 0));
+        assert!(port_feature_value_is_valid(catalog::USB_SPEED_FEATURE, 2));
+        assert!(!port_feature_value_is_valid(catalog::USB_SPEED_FEATURE, 1));
+        assert!(port_feature_value_is_valid(catalog::DP_VERSION_FEATURE, 1));
+        assert!(!port_feature_value_is_valid(catalog::DP_VERSION_FEATURE, 2));
+        assert!(!catalog::R45W_PORT_FEATURES.contains(&catalog::TRUE_SPLIT_FEATURE));
+    }
 
     #[test]
     fn reads_every_advertised_code_and_always_layout() {

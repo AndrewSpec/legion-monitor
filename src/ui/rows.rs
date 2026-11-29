@@ -220,11 +220,27 @@ impl App {
         }
         ui.add_space(6.0);
         let current = self.feature_values.get(&feature.index).copied();
+        let r45w_30 = matches!(&self.conn, Conn::Ok(monitor) if monitor.is_r45w_30());
+        let options = feature.options_for(r45w_30);
+        let port_feature = r45w_30 && catalog::R45W_PORT_FEATURES.contains(&feature.index);
+        let supported = !port_feature || self.caps.has_indexed_features();
+        if port_feature && current.is_none() && !self.busy {
+            ui.label(
+                RichText::new(self.t(if supported {
+                    Key::PortReadUnavailable
+                } else {
+                    Key::PortControlUnavailable
+                }))
+                .size(11.0)
+                .color(FAINT),
+            );
+        }
         let mut chosen: Option<u16> = None;
-        ui.add_enabled_ui(self.can_edit(), |ui| {
+        ui.add_enabled_ui(self.can_edit() && supported, |ui| {
             ui.horizontal_wrapped(|ui| {
-                for (value, name) in feature.options {
-                    if pill(ui, name, current == Some(*value)).clicked() {
+                for (value, name) in options {
+                    if pill(ui, name, current == Some(*value)).clicked() && current != Some(*value)
+                    {
                         chosen = Some(*value);
                     }
                 }

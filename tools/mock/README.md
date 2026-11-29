@@ -8,11 +8,12 @@ The canned monitor also reports a representative picture/color feature set
 Lenovo vendor picture controls, and the F8/F7 feature registers used by the
 Inputs and Multi-view pages.
 
-They implement only the calls this application makes; `setvcp` is accepted but
-does not change the canned readback, so a render can show an active split but
-cannot exercise a mode switch end to end. The values are plausible
-test data, not measurements, and a successful render does not prove hardware
-support.
+They implement only the calls this application makes. With
+`LEGION_MOCK_STATE_DIR` pointing to a private writable directory, the mock
+persists the F8 selector and the F7 values for DP version and USB speed. Without
+it, reads are static. Other writes do not change the canned readback, so a render
+can show an active split but cannot exercise a split mode switch end to end.
+These are test values, not measurements; a mock run does not prove hardware support.
 
 ## Scenarios
 

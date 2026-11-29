@@ -22,6 +22,10 @@ pub struct Monitor {
 }
 
 impl Monitor {
+    pub fn is_r45w_30(&self) -> bool {
+        self.model.to_ascii_lowercase().contains("r45w-30")
+    }
+
     /// Pretty name for the header, e.g. "Lenovo Legion R45w-30".
     pub fn title(&self, t: &Strings) -> String {
         let model = self.model.trim();
@@ -46,6 +50,11 @@ pub struct Capabilities {
 }
 
 impl Capabilities {
+    pub fn has_indexed_features(&self) -> bool {
+        self.name_of(crate::catalog::FEATURE_INDEX).is_some()
+            && self.name_of(crate::catalog::FEATURE_VALUE).is_some()
+    }
+
     pub fn name_of(&self, code: u8) -> Option<&str> {
         self.features
             .iter()
@@ -485,12 +494,17 @@ pub fn set(display: u32, code: u8, value: u16) -> Result<(), String> {
 /// "not locked": the register is a diagnostic hint, not a write gate we can
 /// rely on when the link is flaky.
 pub fn locked(display: u32, token: u16) -> bool {
+    locked_with_reply(display, token, token | 1)
+}
+
+/// Some indexed settings return a family-wide lock code, not the query token.
+pub fn locked_with_reply(display: u32, token: u16, locked_reply: u16) -> bool {
     if set(display, 0xfa, token).is_err() {
         return false;
     }
     std::thread::sleep(std::time::Duration::from_millis(50));
     match read(display, &[0xfa]).get(&0xfa).map(|v| v.value) {
-        Some(value) => value == (token | 1) || value == 1,
+        Some(value) => value == locked_reply || value == 1,
         None => false,
     }
 }

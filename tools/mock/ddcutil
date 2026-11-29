@@ -5,8 +5,8 @@
 #   single-16:9, single-21:9, single-32:9, pbp-32:9, pbp-32:9-75,
 #   true-split-32:9, true-split-stale, pip-21:9, offline
 #
-# It only implements the subcommands this application calls: detect,
-# capabilities and --terse getvcp. Values are plausible but not measured.
+# Values are plausible but not measured. Set LEGION_MOCK_STATE_DIR to a
+# private writable directory to persist the DP/USB selector and values.
 
 scenario="${LEGION_MOCK_SCENARIO:-single-32:9}"
 connector="${LEGION_MOCK_CONNECTOR:-card1-DP-2}"
@@ -175,7 +175,13 @@ hdr=7
 scaling=2
 game_mode=8
 # F8/F7 feature registers: F8 selects the feature, F7 carries its value.
-f8="15"
+f8="0015"
+state_dir=${LEGION_MOCK_STATE_DIR:-}
+
+if [ "${1:-}" = "--display" ]; then
+    shift 2
+    while [ "${1#--}" != "$1" ]; do shift; done
+fi
 
 case "$1" in
     detect)
@@ -194,9 +200,8 @@ Display 1
       VCP version:         2.2
 EOF
         ;;
-    --display)
-        if [ "$3" = "capabilities" ]; then
-            cat <<'EOF'
+    capabilities)
+        cat <<'EOF'
 Feature: 0x10 (Brightness)
 Feature: 0x12 (Contrast)
 Feature: 0x87 (Sharpness)
@@ -226,9 +231,6 @@ Feature: 0x60 (Input Source)
       11: HDMI 1
       12: HDMI 2
       31: USB-C
-Feature: 0x0b (DisplayPort Select)
-Feature: 0x0d (USB Speed)
-Feature: 0x07 (KVM)
 Feature: 0xf0 (Audio Source)
 Feature: 0xf2 (PIP/PBP)
 Feature: 0xf4 (PIP Size)
@@ -241,10 +243,20 @@ Feature: 0x97 (PIP Right)
 Feature: 0x98 (PIP Bottom)
 Feature: 0xa5 (Window Select)
 EOF
-        else
-            # Skip "--display N --terse getvcp" and answer only requested codes.
-            shift 4
-            for code in "$@"; do
+        ;;
+    getvcp)
+        shift
+        if [ -n "$state_dir" ] && [ -f "$state_dir/f8" ]; then
+            read -r f8 < "$state_dir/f8"
+        fi
+        case "$f8" in
+            000b) f7=01 ;;
+            000d) f7=02 ;;
+        esac
+        if [ -n "$state_dir" ] && [ -f "$state_dir/f7-$f8" ]; then
+            read -r f7 < "$state_dir/f7-$f8"
+        fi
+        for code in "$@"; do
                 case "$code" in
                     10) echo "VCP 10 C $brightness 100" ;;
                     12) echo "VCP 12 C $contrast 100" ;;
@@ -264,27 +276,38 @@ EOF
                     18) echo "VCP 18 C $green 100" ;;
                     1A|1a) echo "VCP 1a C $blue 100" ;;
                     60) echo "VCP 60 SNC $source" ;;
-                    0B|0b) echo "VCP 0b C 1 2" ;;
-                    0D|0d) echo "VCP 0d C 1 2" ;;
-                    07) echo "VCP 07 C 1 1" ;;
                     F0|f0) echo "VCP f0 SNC $f0" ;;
                     F2|f2) echo "VCP f2 SNC $f2" ;;
                     F4|f4) echo "VCP f4 SNC $f4" ;;
                     F5|f5) echo "VCP f5 SNC $f5" ;;
                     F7|f7) echo "VCP f7 SNC $f7" ;;
-                    F8|f8) echo "VCP f8 SNC $f8" ;;
+                    F8|f8) echo "VCP f8 CNC 00 00 ${f8%??} ${f8#??}" ;;
+                    FA|fa) echo "VCP fa CNC 00 00 ${LEGION_MOCK_LOCK_REPLY:-00 00}" ;;
                     95) echo "VCP 95 C $pip_left 5120" ;;
                     96) echo "VCP 96 C $pip_top 1440" ;;
                     97) echo "VCP 97 C $pip_right 5120" ;;
                     98) echo "VCP 98 C $pip_bottom 1440" ;;
                     A5|a5) echo "VCP a5 SNC 0" ;;
                 esac
-            done
-        fi
+        done
         ;;
     setvcp)
-        # Readback in this mock is static; accept the write so the UI checks
-        # can exercise their code paths without a monitor.
+        if [ -n "$state_dir" ]; then
+            case "$2" in
+                F8|f8)
+                    [ "${LEGION_MOCK_FAIL_SELECTOR:-}" != "$3" ] || exit 1
+                    printf '%04x\n' "$3" > "$state_dir/f8"
+                    ;;
+                F7|f7)
+                    if [ -f "$state_dir/f8" ]; then
+                        read -r f8 < "$state_dir/f8"
+                    fi
+                    case "$f8" in
+                        000b|000d) printf '%02x\n' "$3" > "$state_dir/f7-$f8" ;;
+                    esac
+                    ;;
+            esac
+        fi
         exit 0
         ;;
     *)

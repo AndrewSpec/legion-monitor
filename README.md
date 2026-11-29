@@ -274,7 +274,7 @@ returned, so an unsupported feature leaves no trace in the interface.
 | Overview | Display mode, active input, brightness, contrast and A/B configuration saving |
 | Picture | Brightness, contrast, sharpness, saturation, hue, gamma and black level, plus HDR, Dynamic Contrast Ratio, Over Drive, Display Scaling and Game Mode — only the features the monitor reports |
 | Color | Color temperature, presets and RGB gains |
-| Inputs | DisplayPort, HDMI 1, HDMI 2 and USB-C; the reported active input is highlighted. Vendor switches below the input card cover DP version, USB speed and KVM binding (`0xF8`/`0xF7`) |
+| Inputs | DisplayPort, HDMI 1, HDMI 2 and USB-C; the reported active input is highlighted. Vendor controls cover DP version, USB speed and KVM binding (`0xF8`/`0xF7`). On the R45w-30, the app reads DP version and USB speed at startup and on F5. The hub offers USB 2.0 and USB 3.2; changing speed can affect the display refresh rate. |
 | Multi-view (experimental) | The same monitor card as the Overview; **True Split** is a mode option, USB-C only, and writes `0xF8 = 0x15` + `0xF7` (off / 1:1 / 3:1 / 1:3 / 1:1:1). **PBP** is fixed at 50/50 and takes a source for each half (one `0x60` pair, no swap). The split state comes from `0xF4` (`0x0200`/`0x0201` = PBP), with an active `0xF5` layout plus the half-width desktop output as a fallback only while `0xF4` is unavailable. True Split reports the same PBP value, so the UI distinguishes it by the two external outputs it creates (DP-3 + DP-4) and a set F7 value. **PIP** offers the four corners with a quarter-size window placed with `0x95`–`0x98` in panel pixels, using the vendor hide → move → show mask order. PIP closes PBP with the PBP-safe single-picture sequence first, then writes the rectangle, `0xA5 = 0x0100`, and the `0x60` pair; that pair write opens the window, the monitor re-enumerates for a few seconds, and the app confirms PIP from `0xF4` and verifies the rectangle. PIP/PBP first lower the desktop to 60 Hz; True Split activates first, enables both external screens (and disables the built-in panel if it appeared), then lowers both to 60 Hz |
 | Profiles | A/B configurations and any number of named profiles |
 | Rescue | A snapshot of a working single picture, saved automatically at startup and restorable without seeing the screen; while armed, the app keeps probing for the monitor, notices a reconnect and restores the saved source, split state and picture settings |
@@ -283,6 +283,14 @@ returned, so an unsupported feature leaves no trace in the interface.
 
 Keyboard shortcuts: **F1** applies configuration A, **F2** applies configuration B,
 and **F5** refreshes the state.
+
+On the Legion R45w-30, use **Port Settings → Mirrored Power Button → USB-C → On**
+in the monitor's on-screen menu to wake a compatible computer with the monitor
+power button. HDMI has a separate switch. This is not Smart Power, USB charging,
+or the app's monitor power control. The app does not read or change either
+Mirrored Power Button setting: its DDC/CI mapping has not been established.
+USB Charge, Super USB-C Charging, Smart Power and HDMI version can also be
+configured from Port Settings. See the [Lenovo user guide](https://download.lenovo.com/consumer/monitor/r45w_30_f234455y0_german.pdf), p. 2-5.
 
 ## Rescue mode
 

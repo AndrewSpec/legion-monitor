@@ -46,8 +46,14 @@ in `src/ddc.rs` already combines `sh`/`sl` for the current value.
 | `0xF4` | **Window state** | The authoritative mode. `0x0100`/`0x0101` = PIP (swapped bit 0), `0x0200`/`0x0201` = PBP, anything else single. True Split reports the same PBP value and is distinguished by two external outputs plus a set `F7`. Read-only in practice: writes trigger a scaler re-enumeration but do not persist. Maximum `0x0201`. |
 | `0xF5` | Split layout | `0x0101` = 50/50, `0x0401` = about 70/30. The app writes only `0x0101` (PBP); the wider value belongs to the hardware True Split. Reads 0 after leaving a split; `0x0402` is the maximum (True Split 1:1:1). |
 | `0xF7` | Monitor feature value | Only meaningful after `0xF8` selects a feature. With `0xF8 = 0x15` it is the True Split mode: `0` off, `1` 1:1, `3` 3:1, `2` 1:3, `4` 1:1:1. |
-| `0xF8` | Monitor feature index | Selects which feature `0xF7` reads or writes. `0x15` = True Split. |
-| `0xFA` | Feature mutex | Write `feature << 8`, wait 50 ms, read; `token\|1` or `1` means locked. |
+| `0xF8` | Monitor feature index | Selects which feature `0xF7` reads or writes. R45w-30 port settings: `0x0B` = DisplayPort version (`0` for DP 1.2, `1` for DP 1.4); `0x0D` = USB hub speed (`0` for USB 2.0, `2` for USB 3.2). `0x15` = True Split. |
+| `0xFA` | Feature mutex | Write the query token, wait 50 ms, then read. For DP and USB Select, Lenovo's service queries `0xF70B` and `0xF70D` respectively and checks for `0xF701` or `1`. Other existing controls retain their current lock decoding. |
+
+The port value map combines the R45w-30 capabilities (`0B(00 01)`,
+`0D(00 02)`) and Lenovo's feature definitions. Startup and F5 select only
+those two indices for separate reads after the normal VCP snapshot. The
+on-screen **Mirrored Power Button** setting (USB-C and HDMI) is separate from
+USB Charge (`0xEC`) and monitor power (`0xD6`); its DDC/CI mapping is unknown.
 
 A zero PIP rectangle does not prove that no window is shown.
 

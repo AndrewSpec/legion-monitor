@@ -973,6 +973,10 @@ impl App {
                 Ev::Feature { index, value } => {
                     if let Some(value) = value {
                         self.feature_values.insert(index, value);
+                    } else if index != catalog::TRUE_SPLIT_FEATURE {
+                        // Keep the last True Split state during its known link
+                        // interruption; other rows must not show stale values.
+                        self.feature_values.remove(&index);
                     }
                 }
                 Ev::Notice(key, argument, err) => {

@@ -332,6 +332,11 @@ pub enum Key {
     // ── Lenovo feature cards ─────────────────────────────────────────────
     CardExtraFeatures,
     ExtraFeaturesHint,
+    PortControlUnavailable,
+    PortReadUnavailable,
+    CardPortOsd,
+    MirroredPowerHint,
+    OtherPortOsdHint,
     ErrLocked,
     TrueSplitArm,
 
