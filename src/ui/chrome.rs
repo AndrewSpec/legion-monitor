@@ -1,6 +1,28 @@
 use crate::ui::*;
 
 impl App {
+    pub(crate) fn startup_warning(&mut self, ui: &mut Ui) {
+        card(ui, |ui| {
+            ui.label(
+                RichText::new(self.t(Key::StartupWarningTitle))
+                    .strong()
+                    .color(WARN),
+            );
+            ui.label(self.t(Key::StartupWarningBody));
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if small_button(ui, self.t(Key::StartupWarningDismiss)).clicked() {
+                    self.show_startup_warning = false;
+                }
+                if small_button(ui, self.t(Key::StartupWarningRescue)).clicked() {
+                    self.show_startup_warning = false;
+                    self.section = Section::Rescue;
+                }
+            });
+        });
+        ui.add_space(12.0);
+    }
+
     pub(crate) fn top_bar(&mut self, ui: &mut Ui) {
         ui.horizontal_centered(|ui| {
             let (logo, _) = ui.allocate_exact_size(Vec2::new(36.0, 36.0), Sense::hover());

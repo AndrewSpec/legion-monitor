@@ -16,6 +16,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterControl, "controllato tramite DDC/CI"),
     (FooterShortcuts, "F1 / F2 — configurazione A / B"),
     (Language, "Lingua"),
+    (StartupWarningTitle, "Attenzione: l’app è ancora in sviluppo"),
+    (StartupWarningBody, "L’app può contenere errori. Dopo una modifica delle impostazioni, il monitor potrebbe perdere l’immagine o non rispondere più. Potrebbe servire un secondo schermo per aprire Recupero e ripristinare le impostazioni salvate."),
+    (StartupWarningDismiss, "Ho capito"),
+    (StartupWarningRescue, "Apri Recupero"),
     // navigation
     (NavSettings, "IMPOSTAZIONI"),
     (NavOverview, "Panoramica"),

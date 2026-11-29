@@ -16,6 +16,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterControl, "bediend via DDC/CI"),
     (FooterShortcuts, "F1 / F2 — configuratie A / B"),
     (Language, "Taal"),
+    (StartupWarningTitle, "Let op: deze app is nog in ontwikkeling"),
+    (StartupWarningBody, "De app kan fouten bevatten. Na het wijzigen van instellingen kan de monitor zijn beeld verliezen of niet meer reageren. Mogelijk hebt u een tweede scherm nodig om Herstel te openen en de opgeslagen instellingen terug te zetten."),
+    (StartupWarningDismiss, "Begrepen"),
+    (StartupWarningRescue, "Herstel openen"),
     // navigation
     (NavSettings, "INSTELLINGEN"),
     (NavOverview, "Overzicht"),

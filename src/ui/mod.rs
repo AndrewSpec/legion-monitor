@@ -52,6 +52,7 @@ pub struct App {
     confirm_reset: bool,
     log: Vec<LogLine>,
     started: bool,
+    show_startup_warning: bool,
     /// Source of the left and the right window of a split (VCP F0/F0).
     win_sources: [u16; 2],
     /// Last PIP corner chosen in the interface. The monitor's 0x95..0x98
@@ -109,6 +110,7 @@ impl App {
             confirm_reset: false,
             log: Vec::new(),
             started: false,
+            show_startup_warning: true,
             win_sources: [0, 0],
             pip_corner: catalog::PipCorner::default(),
             mode_hint: None,

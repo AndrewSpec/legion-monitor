@@ -16,6 +16,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterControl, "sterowanie przez DDC/CI"),
     (FooterShortcuts, "F1 / F2 — konfiguracja A / B"),
     (Language, "Język"),
+    (StartupWarningTitle, "Uwaga: aplikacja jest w ciągłym rozwoju"),
+    (StartupWarningBody, "Aplikacja może zawierać błędy. Po zmianie ustawień monitor może stracić obraz lub przestać reagować. Do odzyskania obrazu może być potrzebny drugi ekran, aby otworzyć zakładkę Ratunek i przywrócić zapisane ustawienia."),
+    (StartupWarningDismiss, "Rozumiem"),
+    (StartupWarningRescue, "Otwórz Ratunek"),
     // navigation
     (NavSettings, "USTAWIENIA"),
     (NavOverview, "Przegląd"),

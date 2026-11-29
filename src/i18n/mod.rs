@@ -100,6 +100,10 @@ pub enum Key {
     FooterControl,
     FooterShortcuts,
     Language,
+    StartupWarningTitle,
+    StartupWarningBody,
+    StartupWarningDismiss,
+    StartupWarningRescue,
 
     // ── navigation ───────────────────────────────────────────────────────
     NavSettings,

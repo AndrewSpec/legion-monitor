@@ -16,6 +16,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterControl, "contrôlé via DDC/CI"),
     (FooterShortcuts, "F1 / F2 — configuration A / B"),
     (Language, "Langue"),
+    (StartupWarningTitle, "Attention : cette application est en cours de développement"),
+    (StartupWarningBody, "L’application peut contenir des erreurs. Après une modification des réglages, le moniteur peut perdre l’image ou cesser de répondre. Un second écran peut être nécessaire pour ouvrir Secours et restaurer les réglages enregistrés."),
+    (StartupWarningDismiss, "Compris"),
+    (StartupWarningRescue, "Ouvrir Secours"),
     // navigation
     (NavSettings, "PARAMÈTRES"),
     (NavOverview, "Vue d’ensemble"),

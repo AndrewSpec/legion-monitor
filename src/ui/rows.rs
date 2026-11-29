@@ -332,6 +332,7 @@ mod tests {
             confirm_reset: false,
             log: Vec::new(),
             started: true,
+            show_startup_warning: false,
             win_sources: [0, 0],
             pip_corner: catalog::PipCorner::default(),
             mode_hint: None,

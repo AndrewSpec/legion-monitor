@@ -16,6 +16,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterControl, "ovládání přes DDC/CI"),
     (FooterShortcuts, "F1 / F2 — konfigurace A / B"),
     (Language, "Jazyk"),
+    (StartupWarningTitle, "Upozornění: aplikace se stále vyvíjí"),
+    (StartupWarningBody, "Aplikace může obsahovat chyby. Po změně nastavení může monitor ztratit obraz nebo přestat reagovat. K otevření karty Záchrana a obnovení uloženého nastavení může být potřeba druhá obrazovka."),
+    (StartupWarningDismiss, "Rozumím"),
+    (StartupWarningRescue, "Otevřít Záchranu"),
     // navigation
     (NavSettings, "NASTAVENÍ"),
     (NavOverview, "Přehled"),

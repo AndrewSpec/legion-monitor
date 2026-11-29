@@ -12,6 +12,9 @@ mod rescue;
 
 impl App {
     pub(crate) fn content(&mut self, ui: &mut Ui) {
+        if self.show_startup_warning {
+            self.startup_warning(ui);
+        }
         if let Conn::Err(msg) = self.conn.clone() {
             self.disconnected_banner(ui, &msg);
         }
