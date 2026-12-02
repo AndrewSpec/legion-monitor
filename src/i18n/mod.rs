@@ -134,6 +134,21 @@ pub enum Key {
     RescueNoMonitor,
     RescueNeedSingle,
 
+    // ── monitor-change preview ─────────────────────────────────────────
+    PreviewTitle,
+    PreviewApplying,
+    PreviewCountdown,
+    PreviewKeep,
+    PreviewRevert,
+    PreviewKeeping,
+    PreviewKept,
+    PreviewRestoring,
+    PreviewUnavailable,
+    PreviewReverted,
+    PreviewRestoreFailedTitle,
+    PreviewRestoreFailed,
+    PreviewDismiss,
+
     // ── monitor-not-connected banner ──────────────────────────────────────
     BannerTitle,
     BannerBody,

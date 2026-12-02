@@ -14,10 +14,13 @@ use std::collections::BTreeMap;
 
 mod chrome;
 mod pages;
+mod preview;
 mod rows;
 mod screen;
 mod theme;
 mod widgets;
+
+use preview::Preview;
 
 pub(crate) use crate::catalog::{self, Kind, MultiMode};
 pub(crate) use crate::ddc::{input_card_name, input_name};
@@ -42,6 +45,7 @@ pub struct App {
     caps: Capabilities,
     vals: BTreeMap<u8, VcpValue>,
     busy: bool,
+    preview: Preview,
     partial_read: bool,
     toast: Option<(String, bool, Instant)>,
     section: Section,
@@ -71,7 +75,7 @@ pub struct App {
     pub(crate) settings: Settings,
     pub(crate) lang: Lang,
     pub(crate) tr: Strings,
-    /// Rescue restore is in flight; the next notice decides the result.
+    /// Rescue restore is in flight until the worker reports idle.
     rescue_pending: bool,
     /// Last connection probe from the rescue page.
     rescue_probe: Instant,
@@ -100,6 +104,7 @@ impl App {
             caps: Capabilities::default(),
             vals: BTreeMap::new(),
             busy: true,
+            preview: Preview::default(),
             partial_read: false,
             toast: None,
             section,
@@ -129,14 +134,29 @@ impl App {
     }
 
     // ── communication ─────────────────────────────────────────────────────
-    fn send(&mut self, cmd: Cmd) {
-        if self.worker.tx.send(cmd).is_ok() {
-            self.busy = true;
+    fn send(&mut self, cmd: Cmd) -> bool {
+        if self.preview.blocks_commands() {
+            return false;
         }
+        let needs_preview = cmd.needs_preview();
+        if self.worker.tx.send(cmd).is_err() {
+            if needs_preview {
+                self.preview_notice(Key::PreviewUnavailable);
+                self.toast = Some((self.t(Key::PreviewUnavailable).into(), true, Instant::now()));
+            }
+            return false;
+        }
+        if needs_preview {
+            // Protect the window as soon as the worker owns the command; its
+            // PreviewStarted event may not arrive before an OS close request.
+            self.preview.enqueued();
+        }
+        self.busy = true;
+        true
     }
 
     fn can_edit(&self) -> bool {
-        !self.busy && matches!(self.conn, Conn::Ok(_))
+        !self.busy && !self.preview.blocks_commands() && self.connected()
     }
 
     /// Re-reads the desktop topology without taking the busy flag.
@@ -145,7 +165,9 @@ impl App {
     /// `Ev::Displays` and no `Busy(false)`; going through `send` would leave
     /// the interface disabled forever.
     fn scan_displays(&mut self) {
-        let _ = self.worker.tx.send(Cmd::ScanDisplays);
+        if !self.preview.blocks_commands() {
+            let _ = self.worker.tx.send(Cmd::ScanDisplays);
+        }
     }
 
     /// The desktop refresh rate when PIP is not allowed at it.
@@ -163,8 +185,11 @@ impl App {
         if !self.can_edit() {
             return;
         }
-        self.pending.insert(code, value);
-        self.send(Cmd::Set { code, value });
+        if self.send(Cmd::Set { code, value }) {
+            self.pending.insert(code, value);
+        } else {
+            self.pending.remove(&code);
+        }
     }
 
     /// Writes a feature selected through F8/F7 and remembers the requested
@@ -210,7 +235,7 @@ impl App {
     }
 
     fn apply_profile(&mut self, p: &Profile) {
-        if self.busy || !matches!(self.conn, Conn::Ok(_)) {
+        if !self.can_edit() {
             return;
         }
         let list = profiles::replay_plan(&p.values);
@@ -583,6 +608,10 @@ impl App {
     /// A split is deliberately refused: the rescue tab exists to undo a
     /// half-written split, so the saved state must be a plain picture.
     pub(crate) fn save_rescue_baseline(&mut self, manual: bool) {
+        // Never turn an unconfirmed preview readback into the Rescue baseline.
+        if self.preview.blocks_commands() {
+            return;
+        }
         let result = if !self.connected() {
             Err(Key::RescueNoMonitor)
         } else if catalog::multi_mode(self.value(0xf4)) != MultiMode::Off {
@@ -627,6 +656,9 @@ impl App {
     /// tab has to work after a split that left the monitor unusable, even if
     /// the user never saved a baseline.
     pub(crate) fn restore_rescue(&mut self) {
+        if self.preview.blocks_commands() {
+            return;
+        }
         if !self.connected() || self.busy {
             self.rescue_status = Some((Key::RescueNoMonitor, true));
             return;
@@ -643,17 +675,28 @@ impl App {
             })
             .unwrap_or(0x31);
         self.rescue_after = None;
-        self.rescue_pending = true;
-        self.send(Cmd::Rescue {
+        self.rescue_status = None;
+        self.rescue_pending = self.send(Cmd::Rescue {
             source,
             brightness: base.as_ref().and_then(|base| base.brightness),
             contrast: base.as_ref().and_then(|base| base.contrast),
         });
+        if !self.rescue_pending {
+            self.report_rescue_result(Key::RescueFailed, true);
+        }
+    }
+
+    fn report_rescue_result(&mut self, key: Key, failure: bool) {
+        self.rescue_status = Some((key, failure));
+        self.toast = Some((self.t(key).into(), failure, Instant::now()));
     }
 
     /// Re-checks the connection while armed and fires the one-shot restore
     /// after the monitor comes back.
     fn maybe_rescue(&mut self, ctx: &egui::Context) {
+        if self.preview.blocks_commands() || self.preview.has_notice() {
+            return;
+        }
         // Poll even while connected: after a black screen the monitor can
         // still answer DDC until it is unplugged, and only a later probe
         // notices that it went away and came back.
@@ -723,7 +766,6 @@ impl App {
                     MultiMode::PictureByPicture | MultiMode::Unknown
                 ));
         let (width, height) = self.panel.pixel_size();
-        self.pip_corner = corner;
         self.mode_hint = Some(MultiMode::PictureInPicture);
         self.send(Cmd::ApplyPip {
             corner: corner.rect(width, height),
@@ -853,7 +895,7 @@ impl App {
     /// be set even when the F0 pair is unreadable. True Split has no second
     /// source and never reaches this function.
     fn apply_window_source(&mut self, window: usize, source: u16) {
-        if self.busy || !matches!(self.conn, Conn::Ok(_)) {
+        if !self.can_edit() {
             return;
         }
         match self.multi_mode() {
@@ -971,13 +1013,32 @@ impl App {
                         self.save_rescue_baseline(false);
                     }
                 }
-                Ev::Busy(b) => self.busy = b,
+                Ev::Busy(b) => {
+                    if !b {
+                        self.rescue_pending = false;
+                        if self.preview.finish_when_idle()
+                            && !self.preview.restore_failed
+                            && self.settings.rescue.is_none()
+                        {
+                            // If startup readback omitted a Rescue baseline,
+                            // save one only once the monitor state is settled.
+                            self.save_rescue_baseline(false);
+                        }
+                    }
+                    self.busy = b || self.preview.blocks_commands();
+                }
+                Ev::PreviewStarted => self.preview.worker_started(),
+                Ev::PreviewReady { id, deadline } => self.preview.worker_ready(id, deadline),
+                Ev::PreviewRestoring => self.preview.worker_restoring(),
+                Ev::PreviewFinished => self.preview.worker_finished(),
+                Ev::PreviewValues(values) => self.merge_preview_values(values),
                 Ev::Feature { index, value } => {
                     if let Some(value) = value {
                         self.feature_values.insert(index, value);
-                    } else if index != catalog::TRUE_SPLIT_FEATURE {
-                        // Keep the last True Split state during its known link
-                        // interruption; other rows must not show stale values.
+                    } else if index != catalog::TRUE_SPLIT_FEATURE || self.preview.blocks_commands()
+                    {
+                        // Only ordinary refresh keeps the last True Split value
+                        // during a link interruption. Preview readback is final.
                         self.feature_values.remove(&index);
                     }
                 }
@@ -988,33 +1049,21 @@ impl App {
                     ) {
                         self.mode_hint = None;
                     }
+                    self.preview_notice(key);
                     let msg = self.tf(key, &argument);
                     self.log.push(LogLine::Key(key, vec![argument]));
                     self.toast = Some((msg, err, Instant::now()));
                     if self.rescue_pending {
-                        self.rescue_pending = false;
-                        match key {
-                            Key::WriteConfirmed => {
-                                self.settings.rescue_armed = false;
-                                if let Err(error) = self.settings.save() {
-                                    self.log.push(LogLine::Text(error));
-                                }
-                                self.rescue_status = Some((Key::RescueRestored, false));
-                                self.toast = Some((
-                                    self.t(Key::RescueRestored).into(),
-                                    false,
-                                    Instant::now(),
-                                ));
+                        if key == Key::WriteConfirmed {
+                            self.settings.rescue_armed = false;
+                            if let Err(error) = self.settings.save() {
+                                self.log.push(LogLine::Text(error));
                             }
-                            _ => {
-                                // The worker can also answer ErrNotConnected when
-                                // the monitor vanishes between probes. Keep the
-                                // baseline armed, but show that this attempt
-                                // failed instead of silently waiting forever.
-                                self.rescue_status = Some((Key::RescueFailed, true));
-                                self.toast =
-                                    Some((self.t(Key::RescueFailed).into(), true, Instant::now()));
-                            }
+                            self.report_rescue_result(Key::RescueRestored, false);
+                        } else {
+                            // If the monitor vanished or the write failed,
+                            // leave reconnect recovery armed.
+                            self.report_rescue_result(Key::RescueFailed, true);
                         }
                     }
                 }
@@ -1037,6 +1086,9 @@ impl App {
     }
 
     fn hotkeys(&mut self, ctx: &egui::Context) {
+        if self.preview.blocks_commands() || self.preview.has_notice() {
+            return;
+        }
         let (f1, f2, r) = ctx.input(|i| {
             (
                 i.key_pressed(egui::Key::F1),
@@ -1062,11 +1114,15 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.pump(ctx);
+        if self.intercept_preview_close(ctx) || self.complete_preview_close(ctx) {
+            return;
+        }
+        self.preview_escape(ctx);
         if !self.started {
             self.started = true;
             self.send(Cmd::Init);
         }
-        self.pump(ctx);
         self.hotkeys(ctx);
         self.maybe_rescue(ctx);
 
@@ -1102,5 +1158,6 @@ impl eframe::App for App {
             });
 
         self.toast_overlay(ctx);
+        self.preview_modal(ctx);
     }
 }

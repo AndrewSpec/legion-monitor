@@ -17,7 +17,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterShortcuts, "F1 / F2 — konfigurace A / B"),
     (Language, "Jazyk"),
     (StartupWarningTitle, "Upozornění: aplikace se stále vyvíjí"),
-    (StartupWarningBody, "Aplikace může obsahovat chyby. Po změně nastavení může monitor ztratit obraz nebo přestat reagovat. K otevření karty Záchrana a obnovení uloženého nastavení může být potřeba druhá obrazovka."),
+    (
+        StartupWarningBody,
+        "Aplikace může obsahovat chyby. Po změně nastavení může monitor ztratit obraz nebo přestat reagovat. K otevření karty Záchrana a obnovení uloženého nastavení může být potřeba druhá obrazovka.",
+    ),
     (StartupWarningDismiss, "Rozumím"),
     (StartupWarningRescue, "Otevřít Záchranu"),
     // navigation
@@ -30,21 +33,56 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (NavProfiles, "Profily"),
     (NavAdvanced, "Pokročilé"),
     (NavRescue, "Záchrana"),
-    (RescueDesc, "Uloží funkční obraz, aby šlo rozbité rozdělení vrátit zpět bez pohledu na obrazovku."),
+    (
+        RescueDesc,
+        "Uloží funkční obraz, aby šlo rozbité rozdělení vrátit zpět bez pohledu na obrazovku.",
+    ),
     (CardRescueBase, "Uložený stav"),
-    (RescueEmpty, "Zatím není uložený stav. Uložte ho, když je obraz správný."),
+    (
+        RescueEmpty,
+        "Zatím není uložený stav. Uložte ho, když je obraz správný.",
+    ),
     (RescueSave, "Uložit aktuální stav"),
     (RescueSaved, "Uloženo"),
     (RescueSource, "Zdroj"),
     (CardRescueRestore, "Obnova"),
-    (RescueHint, "Zavře rozdělení a vrátí uložený jediný obraz na jeho zdroji."),
+    (
+        RescueHint,
+        "Zavře rozdělení a vrátí uložený jediný obraz na jeho zdroji.",
+    ),
     (RescueArm, "Nabít po opětovném připojení"),
-    (RescueArmedWait, "Nabito — čekám na opětovné připojení monitoru."),
+    (
+        RescueArmedWait,
+        "Nabito — čekám na opětovné připojení monitoru.",
+    ),
     (RescueRestoreNow, "Obnovit nyní"),
     (RescueRestored, "Uložený obraz obnoven."),
     (RescueFailed, "Obraz se nepodařilo obnovit."),
-    (RescueNoMonitor, "Bez monitoru — stav zůstává uložen a aplikace dál kontroluje připojení."),
+    (
+        RescueNoMonitor,
+        "Bez monitoru — stav zůstává uložen a aplikace dál kontroluje připojení.",
+    ),
     (RescueNeedSingle, "Ukládejte jen při jediném obrazu."),
+    // monitor-change preview
+    (PreviewTitle, "Náhled změny nastavení monitoru"),
+    (PreviewApplying, "Použití nastavení monitoru…"),
+    (
+        PreviewCountdown,
+        "Ponechat toto nastavení? Pokud nezvolíte „Ponechat“, za {} s se obnoví nastavení při spuštění.",
+    ),
+    (PreviewKeep, "Ponechat"),
+    (PreviewRevert, "Vrátit"),
+    (PreviewKeeping, "Potvrzování nastavení monitoru…"),
+    (PreviewKept, "Nastavení monitoru bylo ponecháno."),
+    (PreviewRestoring, "Obnovování nastavení při spuštění…"),
+    (PreviewUnavailable, "Náhled nelze bezpečně spustit."),
+    (PreviewReverted, "Nastavení při spuštění bylo obnoveno."),
+    (PreviewRestoreFailedTitle, "Obnovení nelze ověřit"),
+    (
+        PreviewRestoreFailed,
+        "Nepodařilo se ověřit obnovení nastavení při spuštění. Pokud je obraz nepoužitelný, otevřete kartu Záchrana.",
+    ),
+    (PreviewDismiss, "Zavřít"),
     // disconnected banner
     (BannerTitle, "Monitor není připojen"),
     (
@@ -54,7 +92,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (BannerRetry, "Hledat znovu"),
     (Details, "Technické podrobnosti"),
     // errors
-    (ErrNoDisplay, "Nebyl nalezen žádný monitor odpovídající přes DDC/CI."),
+    (
+        ErrNoDisplay,
+        "Nebyl nalezen žádný monitor odpovídající přes DDC/CI.",
+    ),
     (
         ErrLaptop,
         "Displej notebooku nepodporuje DDC/CI — ovládat lze pouze externí monitor.",
@@ -85,16 +126,31 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardWindows, "Dílčí okna"),
     (SaveAs, "Uložit jako {}"),
     (NoSplit, "Rozdělení obrazu není aktivní."),
-    (ModeHint, "Při přepínání režimů může obrazovka na chvíli zhasnout — to je normální."),
+    (
+        ModeHint,
+        "Při přepínání režimů může obrazovka na chvíli zhasnout — to je normální.",
+    ),
     // screen preview
     (CardScreen, "Monitor a rozdělení obrazovky"),
     (ScreenAspectEdid, "Poměr stran z EDID monitoru."),
-    (ScreenAspectModel, "Poměr stran rozpoznaný podle modelu monitoru."),
-    (ScreenAspectDesktop, "Poměr stran z aktuálního režimu plochy."),
-    (ScreenAspectDefault, "Poměr stran není znám — kresba 16:9 je orientační."),
+    (
+        ScreenAspectModel,
+        "Poměr stran rozpoznaný podle modelu monitoru.",
+    ),
+    (
+        ScreenAspectDesktop,
+        "Poměr stran z aktuálního režimu plochy.",
+    ),
+    (
+        ScreenAspectDefault,
+        "Poměr stran není znám — kresba 16:9 je orientační.",
+    ),
     (ScreenThisPc, "TENTO POČÍTAČ"),
     (ScreenFull, "CELÁ OBRAZOVKA"),
-    (ScreenApproxSplit, "Náhled rozdělení je přibližný: monitor toto rozložení nepotvrdil."),
+    (
+        ScreenApproxSplit,
+        "Náhled rozdělení je přibližný: monitor toto rozložení nepotvrdil.",
+    ),
     // picture
     (ImgTitle, "Obraz"),
     (
@@ -124,27 +180,60 @@ pub const ENTRIES: &[(Key, &str)] = &[
     ),
     (MvMode, "Režim"),
     (CardLayouts, "Rozložení oken"),
-    (LayoutHint, "Každá dlaždice kreslí rozdělení, které její kód žádá; ? označuje rozvržení, které monitor nepotvrdil. Zápis rozvržení může přerušit obraz."),
+    (
+        LayoutHint,
+        "Každá dlaždice kreslí rozdělení, které její kód žádá; ? označuje rozvržení, které monitor nepotvrdil. Zápis rozvržení může přerušit obraz.",
+    ),
     (CardTrueSplit, "True Split"),
-    (TrueSplitHint, "Dvě okna vedle sebe. Tento monitor používá 50/50 a přibližně 70/30; ostatní kódy rozvržení obraz nemění."),
-    (TrueSplitUsbCNote, "True Split funguje pouze přes USB-C. Přepněte monitor na vstup USB-C."),
-    (TrueSplitSourceNote, "Obě poloviny zobrazují stejný obraz z USB-C, ale systém vidí dva monitory. Uspořádejte je v nastavení obrazovky."),
-    (TrueSplitRefreshNote, "True Split switches the link and creates two screens; the app enables both external screens, disables the built-in panel if it turns on by itself, and sets both to 60 Hz."),
+    (
+        TrueSplitHint,
+        "Dvě okna vedle sebe. Tento monitor používá 50/50 a přibližně 70/30; ostatní kódy rozvržení obraz nemění.",
+    ),
+    (
+        TrueSplitUsbCNote,
+        "True Split funguje pouze přes USB-C. Přepněte monitor na vstup USB-C.",
+    ),
+    (
+        TrueSplitSourceNote,
+        "Obě poloviny zobrazují stejný obraz z USB-C, ale systém vidí dva monitory. Uspořádejte je v nastavení obrazovky.",
+    ),
+    (
+        TrueSplitRefreshNote,
+        "True Split switches the link and creates two screens; the app enables both external screens, disables the built-in panel if it turns on by itself, and sets both to 60 Hz.",
+    ),
     (Split5050, "50 / 50"),
     (Split7030, "70 / 30"),
     (CardPbp, "Obraz vedle obrazu (PBP)"),
-    (PbpHint, "Dva zdroje vedle sebe. Tento monitor používá 50/50. Vyberte zdroj pro každou polovinu."),
+    (
+        PbpHint,
+        "Dva zdroje vedle sebe. Tento monitor používá 50/50. Vyberte zdroj pro každou polovinu.",
+    ),
     (CardPip, "Obraz v obraze"),
-    (PipHint, "Druhý obraz zabírá čtvrtinu obrazovky. Vyberte roh, ve kterém se má zobrazit."),
-    (PipNeeds60Fmt, "Obraz v obraze vyžaduje 60Hz spojení. Monitor běží na {} Hz – nejprve snižte obnovovací frekvenci v nastavení obrazovky systému."),
-    (RefreshAuto60Fmt, "Above 60 Hz the app lowers the refresh rate to 60 Hz before switching (currently {} Hz)."),
-    (ErrRefresh60, "Could not switch the display to 60 Hz; nothing was changed."),
+    (
+        PipHint,
+        "Druhý obraz zabírá čtvrtinu obrazovky. Vyberte roh, ve kterém se má zobrazit.",
+    ),
+    (
+        PipNeeds60Fmt,
+        "Obraz v obraze vyžaduje 60Hz spojení. Monitor běží na {} Hz – nejprve snižte obnovovací frekvenci v nastavení obrazovky systému.",
+    ),
+    (
+        RefreshAuto60Fmt,
+        "Above 60 Hz the app lowers the refresh rate to 60 Hz before switching (currently {} Hz).",
+    ),
+    (
+        ErrRefresh60,
+        "Could not switch the display to 60 Hz; nothing was changed.",
+    ),
     (PipCornerTopLeft, "Vlevo nahoře"),
     (PipCornerTopRight, "Vpravo nahoře"),
     (PipCornerBottomLeft, "Vlevo dole"),
     (PipCornerBottomRight, "Vpravo dole"),
     (CardWindowsShort, "Okna"),
-    (WindowsNote, "V režimu PBP se oba zdroje zapisují do registru 0x60: levý v nižším bajtu, pravý ve vyšším. Prohození není potřeba — pravá polovina se nastavuje přímo."),
+    (
+        WindowsNote,
+        "V režimu PBP se oba zdroje zapisují do registru 0x60: levý v nižším bajtu, pravý ve vyšším. Prohození není potřeba — pravá polovina se nastavuje přímo.",
+    ),
     (SourcesPreview, "Zdroje načtené z monitoru — pouze náhled."),
     (SourceFmt, "Zdroj: {}"),
     (InputUnknownFmt, "Vstup 0x{}"),
@@ -194,7 +283,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardReset, "Obnovení nastavení"),
     (ResetDesc, "Obnoví tovární nastavení monitoru."),
     (ResetBtn, "Obnovit tovární nastavení"),
-    (ResetConfirm, "Opravdu chcete pokračovat? Nastavení monitoru se vrátí na tovární hodnoty."),
+    (
+        ResetConfirm,
+        "Opravdu chcete pokračovat? Nastavení monitoru se vrátí na tovární hodnoty.",
+    ),
     (ResetYes, "Ano, obnovit"),
     (CardLog, "Protokol"),
     (LogEmpty, "Žádné záznamy."),
@@ -259,7 +351,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (InputUnknown, "Neznámé"),
     // toasts
     (ToastApplied, "Profil použit (počet nastavení: {})"),
-    (ToastAppliedErrors, "Profil použit, počet odmítnutých nastavení: {}"),
+    (
+        ToastAppliedErrors,
+        "Profil použit, počet odmítnutých nastavení: {}",
+    ),
     (ToastProfileDeleted, "Profil smazán"),
     (ToastSlotDeleted, "Konfigurace smazána"),
     (ToastSaved, "Počet uložených nastavení: {}"),
@@ -272,14 +367,34 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (ModePbp, "PBP"),
     (ModeTrueSplit, "True Split"),
     (SelfSource, "Zdroj tohoto počítače"),
-    (SelfSourceHint, "Potřebné, aby se obraz po vypnutí rozdělení vrátil na tuto plochu."),
-    (SelfSourceUnknown, "Nelze určit, který vstup tento počítač používá — vyberte jej výše."),
-    (ErrSelfSourceUnknown, "Zdroj tohoto počítače není vybrán; rozdělení zůstalo zapnuté."),
-    (ErrTrueSplitUsbC, "True Split vyžaduje vstup USB-C; nic se nezměnilo."),
-    (SecondScreenNote, "Byla zjištěna druhá obrazovka — vypnutí rozdělení nevyžaduje změnu zdroje."),
-    (NoSecondScreenNote, "Nebyla zjištěna druhá obrazovka — vypnutí rozdělení vybere zdroj tohoto počítače."),
-    (DisplaysUnknownNote, "Seznam obrazovek se nepodařilo zkontrolovat — vypnutí rozdělení použije zdroj tohoto počítače."),
-
+    (
+        SelfSourceHint,
+        "Potřebné, aby se obraz po vypnutí rozdělení vrátil na tuto plochu.",
+    ),
+    (
+        SelfSourceUnknown,
+        "Nelze určit, který vstup tento počítač používá — vyberte jej výše.",
+    ),
+    (
+        ErrSelfSourceUnknown,
+        "Zdroj tohoto počítače není vybrán; rozdělení zůstalo zapnuté.",
+    ),
+    (
+        ErrTrueSplitUsbC,
+        "True Split vyžaduje vstup USB-C; nic se nezměnilo.",
+    ),
+    (
+        SecondScreenNote,
+        "Byla zjištěna druhá obrazovka — vypnutí rozdělení nevyžaduje změnu zdroje.",
+    ),
+    (
+        NoSecondScreenNote,
+        "Nebyla zjištěna druhá obrazovka — vypnutí rozdělení vybere zdroj tohoto počítače.",
+    ),
+    (
+        DisplaysUnknownNote,
+        "Seznam obrazovek se nepodařilo zkontrolovat — vypnutí rozdělení použije zdroj tohoto počítače.",
+    ),
     // ── monitor feature labels and hints ────────────────────────────────
     (FnClockPhase, "Takt / fáze"),
     (FnRedOffset, "Posun červené"),
@@ -320,25 +435,41 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (InfoOsdControl, "Ovládání OSD"),
     (InfoVcpVersion, "Verze protokolu VCP"),
     // write confirmation and read limitations
-    (WriteConfirmed, "Počet nastavení potvrzených kontrolním čtením: {}"),
-    (WriteMismatch, "Počet nastavení, která monitor nepotvrdil: {}"),
-    (WriteUnconfirmed, "Příkaz odeslán — úplné kontrolní čtení není dostupné"),
+    (
+        WriteConfirmed,
+        "Počet nastavení potvrzených kontrolním čtením: {}",
+    ),
+    (
+        WriteMismatch,
+        "Počet nastavení, která monitor nepotvrdil: {}",
+    ),
+    (
+        WriteUnconfirmed,
+        "Příkaz odeslán — úplné kontrolní čtení není dostupné",
+    ),
     (WriteFailed, "Zápis přerušen: {}"),
-    (ExperimentalMulti, "PBP a PIP jsou experimentální; čtení neověřuje skutečný obraz."),
+    (
+        ExperimentalMulti,
+        "PBP a PIP jsou experimentální; čtení neověřuje skutečný obraz.",
+    ),
     (
         PartialRead,
         "Některá nastavení se nepodařilo načíst. Chybějící hodnoty nejsou potvrzené; obnovte stav a zkuste to znovu.",
     ),
-    (ProfileSkipped, "Počet nastavení v profilu vyloučených z automatického obnovení: {}."),
+    (
+        ProfileSkipped,
+        "Počet nastavení v profilu vyloučených z automatického obnovení: {}.",
+    ),
     (WindowsUnknown, "Zdroje oken nejsou dostupné nebo ověřené."),
-    (ProfileBusy, "Před uložením profilu počkejte na dokončení čtení monitoru."),
-
+    (
+        ProfileBusy,
+        "Před uložením profilu počkejte na dokončení čtení monitoru.",
+    ),
     // ── worker log ────────────────────────────────────────────────────
     (LogDetected, "Zjištěn {} (sběrnice {})"),
     (LogFeatures, "Monitor hlásí {} funkcí"),
     (LogCapsFailed, "Funkce monitoru se nepodařilo načíst: {}"),
     (LogWrite, "Zápis {} = {}"),
-
     // ── --dump report ─────────────────────────────────────────────────
     (DumpMonitor, "Monitor:  {} ({})"),
     (DumpBus, "Sběrnice: {}   DDC/CI: {}"),
@@ -350,19 +481,27 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (DumpWindows, "Okna: levé = {}, pravé = {}"),
     (DumpCapsFailed, "Funkce monitoru nelze načíst: {}"),
     (DumpNoMonitor, "Monitor není připojen."),
-    (DumpConnect, "Připojte monitor přes USB-C / DP / HDMI a zkuste to znovu."),
+    (
+        DumpConnect,
+        "Připojte monitor přes USB-C / DP / HDMI a zkuste to znovu.",
+    ),
     (DumpDetails, "Technické podrobnosti: {}"),
-
     // ── about ─────────────────────────────────────────────────────────
     (NavAbout, "O aplikaci"),
     (AbtDesc, "Verze aplikace, autor a odkazy na projekt."),
-    (AbtTagline, "Ovládání monitoru Lenovo Legion R45w-30 přes DDC/CI."),
+    (
+        AbtTagline,
+        "Ovládání monitoru Lenovo Legion R45w-30 přes DDC/CI.",
+    ),
     (AbtCardApp, "Aplikace"),
     (AbtAuthor, "Autor"),
     (AbtLicense, "Licence"),
     (AbtSource, "Zdrojový kód"),
     (AbtCardUpdates, "Aktualizace"),
-    (AbtUpdatesBody, "Poznámky k vydání a novější verze jsou zveřejněny na GitHubu."),
+    (
+        AbtUpdatesBody,
+        "Poznámky k vydání a novější verze jsou zveřejněny na GitHubu.",
+    ),
     (AbtReleases, "Otevřít vydání na GitHubu"),
     // Lenovo feature controls — English fallback until translated.
     (FnOverdrive, "Over drive"),
@@ -374,22 +513,58 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FnUsbSpeed, "USB speed"),
     (FnKvm, "KVM over USB-C"),
     (FnOverclock, "Overclock"),
-    (HintOverdrive, "Pixel response overdrive — higher can add overshoot"),
+    (
+        HintOverdrive,
+        "Pixel response overdrive — higher can add overshoot",
+    ),
     (HintDcr, "Adjusts contrast dynamically with the picture"),
     (HintHdr, "High dynamic range mode reported by the monitor"),
     (HintScaling, "How the input picture fills the panel"),
     (HintGameMode, "Game-specific picture preset"),
-    (HintDpSelect, "DisplayPort link version; change only if the source needs it"),
-    (HintUsbSpeed, "Rychlost rozbočovače USB. Změna může ovlivnit obnovovací frekvenci obrazovky."),
-    (PortControlUnavailable, "Monitor neohlásil možnost ovládat toto nastavení přes DDC/CI. Použijte nabídku monitoru."),
-    (PortReadUnavailable, "Aktuální hodnotu se nepodařilo načíst. Zkuste to znovu stisknutím F5."),
+    (
+        HintDpSelect,
+        "DisplayPort link version; change only if the source needs it",
+    ),
+    (
+        HintUsbSpeed,
+        "Rychlost rozbočovače USB. Změna může ovlivnit obnovovací frekvenci obrazovky.",
+    ),
+    (
+        PortControlUnavailable,
+        "Monitor neohlásil možnost ovládat toto nastavení přes DDC/CI. Použijte nabídku monitoru.",
+    ),
+    (
+        PortReadUnavailable,
+        "Aktuální hodnotu se nepodařilo načíst. Zkuste to znovu stisknutím F5.",
+    ),
     (CardPortOsd, "Nastavení v nabídce monitoru"),
-    (MirroredPowerHint, "Chcete-li probudit kompatibilní počítač tlačítkem napájení monitoru, zvolte Port Settings > Mirrored Power Button > USB-C > On. HDMI má samostatné nastavení. Aplikace tyto volby nečte ani nemění."),
-    (OtherPortOsdHint, "V Port Settings můžete nastavit také USB Charge, Super USB-C Charging, Smart Power a verzi HDMI."),
-    (HintKvm, "Routes keyboard and mouse together with the video source"),
-    (HintOverclock, "Runs the panel above its nominal refresh rate"),
+    (
+        MirroredPowerHint,
+        "Chcete-li probudit kompatibilní počítač tlačítkem napájení monitoru, zvolte Port Settings > Mirrored Power Button > USB-C > On. HDMI má samostatné nastavení. Aplikace tyto volby nečte ani nemění.",
+    ),
+    (
+        OtherPortOsdHint,
+        "V Port Settings můžete nastavit také USB Charge, Super USB-C Charging, Smart Power a verzi HDMI.",
+    ),
+    (
+        HintKvm,
+        "Routes keyboard and mouse together with the video source",
+    ),
+    (
+        HintOverclock,
+        "Runs the panel above its nominal refresh rate",
+    ),
     (CardExtraFeatures, "Lenovo features"),
-    (ExtraFeaturesHint, "Written through the F8/F7 feature registers, the same way Lenovo Accessories and Display Manager does it."),
-    (ErrLocked, "Another monitor setting currently owns this function; nothing was changed."),
-    (TrueSplitArm, "I understand the screen will re-enumerate — enable True Split controls"),
+    (
+        ExtraFeaturesHint,
+        "Written through the F8/F7 feature registers, the same way Lenovo Accessories and Display Manager does it.",
+    ),
+    (
+        ErrLocked,
+        "Another monitor setting currently owns this function; nothing was changed.",
+    ),
+    (
+        TrueSplitArm,
+        "I understand the screen will re-enumerate — enable True Split controls",
+    ),
 ];

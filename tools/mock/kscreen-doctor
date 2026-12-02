@@ -1,9 +1,40 @@
 #!/bin/sh
-# Offline stand-in for `kscreen-doctor -j`; mirrors the fields the topology
-# scan reads. The active mode follows LEGION_MOCK_SCENARIO.
+# Offline KScreen fixture. With state enabled, follow the DDC mock's topology
+# and accept mode writes so tests can check desktop refresh rollback too.
 
 scenario="${LEGION_MOCK_SCENARIO:-single-32:9}"
 connector="${LEGION_MOCK_CONNECTOR:-DP-2}"
+state=${LEGION_MOCK_STATE_DIR:-}
+case "$connector" in card*-*) connector=${connector#*-} ;; esac
+active=7
+if [ -n "$state" ]; then
+    if [ "${1:-}" != -j ]; then
+        for arg do
+            case "$arg" in
+                "output.$connector.mode.7") printf 7 > "$state/desktop-mode" ;;
+                "output.$connector.mode.8") printf 8 > "$state/desktop-mode" ;;
+            esac
+        done
+        exit 0
+    fi
+    active=${LEGION_MOCK_DESKTOP_MODE:-7}
+    if [ -f "$state/desktop-mode" ]; then read -r active < "$state/desktop-mode" || :; fi
+    initial=$scenario
+    if [ -f "$state/f7-0015" ]; then
+        read -r split < "$state/f7-0015" || :
+        case "$split" in
+            00|0000|0) case "$scenario" in true-split-*) scenario=single-32:9 ;; esac ;;
+            *) scenario=true-split-32:9 ;;
+        esac
+    fi
+    if [ "$scenario" != true-split-32:9 ] && [ -f "$state/f4" ]; then
+        read -r picture < "$state/f4" || :
+        case "$picture" in
+            0200|0201) scenario=pbp-32:9 ;;
+            *) case "$initial" in pbp-*|true-split-*) scenario=single-32:9 ;; esac ;;
+        esac
+    fi
+fi
 
 case "$scenario" in
     single-16:9) width=1920; height=1080 ;;
@@ -55,9 +86,10 @@ EOF
       "connected": true,
       "enabled": true,
       "clones": [],
-      "currentModeId": "7",
+      "currentModeId": "$active",
       "modes": [
-        {"id": "7", "name": "${width}x${height}@60", "refreshRate": 60.0, "size": {"width": $width, "height": $height}}
+        {"id": "7", "name": "${width}x${height}@60", "refreshRate": 60.0, "size": {"width": $width, "height": $height}},
+        {"id": "8", "name": "${width}x${height}@120", "refreshRate": 120.0, "size": {"width": $width, "height": $height}}
       ]
     }
   ]

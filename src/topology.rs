@@ -18,6 +18,9 @@ use serde::Deserialize;
 use std::cmp::Ordering;
 use std::process::Command;
 
+mod preview;
+pub use preview::DesktopBaseline;
+
 /// Highest refresh rate at which the monitor's PIP mode is known to work.
 /// The documented rule is 60 Hz; the tolerance accepts a 59.98 Hz mode, which
 /// is how a nominally 60 Hz signal is often reported.
@@ -461,22 +464,29 @@ fn xrandr_set_60(monitor: &str) -> Result<f32, String> {
 
 /// Scans the desktop for a second independent screen.
 pub fn scan(monitor_connector: &str) -> Displays {
-    let monitor = short_name(monitor_connector);
-    if monitor.is_empty() {
-        return Displays::default();
-    }
+    scan_inner(monitor_connector, false).0
+}
 
-    if let Some(root) = kscreen() {
-        if let Some(displays) = from_kscreen(root, &monitor) {
-            return displays;
+/// Captures the startup desktop state from the same query used for the scan.
+pub fn scan_with_baseline(monitor_connector: &str) -> (Displays, Option<DesktopBaseline>) {
+    scan_inner(monitor_connector, true)
+}
+
+fn scan_inner(monitor_connector: &str, capture: bool) -> (Displays, Option<DesktopBaseline>) {
+    let monitor = short_name(monitor_connector);
+    if !monitor.is_empty() {
+        if let Some(root) = kscreen() {
+            if let Some(displays) = from_kscreen(&root, &monitor) {
+                return (displays, capture.then(|| DesktopBaseline::kscreen(root)));
+            }
+        }
+        if let Some(outputs) = xrandr() {
+            if let Some(displays) = from_xrandr(&outputs, &monitor) {
+                return (displays, capture.then(|| DesktopBaseline::xrandr(outputs)));
+            }
         }
     }
-    if let Some(outputs) = xrandr() {
-        if let Some(displays) = from_xrandr(outputs, &monitor) {
-            return displays;
-        }
-    }
-    Displays::default()
+    (Displays::default(), None)
 }
 
 /// The monitor input family implied by the GPU connector.
@@ -573,7 +583,7 @@ fn kscreen() -> Option<KScreenRoot> {
     serde_json::from_slice(&output.stdout).ok()
 }
 
-fn from_kscreen(root: KScreenRoot, monitor: &str) -> Option<Displays> {
+fn from_kscreen(root: &KScreenRoot, monitor: &str) -> Option<Displays> {
     let ours = root
         .outputs
         .iter()
@@ -625,8 +635,16 @@ struct XOutput {
     enabled: bool,
     /// The exact `WxH+X+Y` token; identical tokens mean the outputs are mirrored.
     geometry: Option<String>,
-    /// Refresh rate of the starred mode, the one the output currently uses.
-    refresh_hz: Option<f32>,
+    /// Modes and advertised rates as printed by XRandR; `*` marks the active rate.
+    modes: Vec<XMode>,
+}
+
+#[derive(Clone, Debug)]
+struct XMode {
+    name: String,
+    rate: String,
+    hz: f32,
+    active: bool,
 }
 
 fn xrandr() -> Option<Vec<XOutput>> {
@@ -649,21 +667,36 @@ fn parse_xrandr(text: &str) -> Vec<XOutput> {
             let Some(output) = outputs.last_mut() else {
                 continue;
             };
-            if output.connected && output.refresh_hz.is_none() {
-                output.refresh_hz = active_refresh(line);
+            if output.connected {
+                let mut tokens = line.split_whitespace();
+                let Some(mode) = tokens.next() else { continue };
+                for token in tokens {
+                    let rate = token.trim_end_matches(['*', '+']);
+                    let Ok(hz) = rate.parse::<f32>() else {
+                        continue;
+                    };
+                    if hz.is_finite() && hz > 0.0 {
+                        output.modes.push(XMode {
+                            name: mode.to_owned(),
+                            rate: rate.to_owned(),
+                            hz,
+                            active: token[rate.len()..].contains('*'),
+                        });
+                    }
+                }
             }
-            continue;
-        }
-        if !line.contains(" connected") {
             continue;
         }
         let mut parts = line.split_whitespace();
         let Some(name) = parts.next() else { continue };
+        let connected = match parts.next() {
+            Some("connected") => true,
+            Some("disconnected") => false,
+            _ => continue,
+        };
         let rest: Vec<&str> = parts.collect();
-        let connected = rest.first() == Some(&"connected");
         let geometry = rest
             .iter()
-            .skip(1)
             .find(|token| is_geometry(token))
             .map(|token| (*token).to_string());
         let enabled = connected && geometry.is_some();
@@ -672,40 +705,18 @@ fn parse_xrandr(text: &str) -> Vec<XOutput> {
             connected,
             enabled,
             geometry,
-            refresh_hz: None,
+            modes: Vec::new(),
         });
     }
     outputs
 }
 
-/// `   5120x1440     59.98*+` — the starred mode is the active one.
-fn active_refresh(line: &str) -> Option<f32> {
-    let mut tokens = line.split_whitespace();
-    tokens.next()?; // the mode name
-    for token in tokens {
-        let Some(rate) = token.trim_end_matches('+').strip_suffix('*') else {
-            continue;
-        };
-        let hz = rate.parse::<f32>().ok()?;
-        if hz.is_finite() && hz > 0.0 && hz < 1000.0 {
-            return Some(hz);
-        }
-    }
-    None
-}
-
 /// `2560x1440+0+0` — the geometry XRandR prints only for an active output.
 fn is_geometry(token: &str) -> bool {
-    let Some((width, rest)) = token.split_once('x') else {
-        return false;
-    };
-    let Some((height, _)) = rest.split_once('+') else {
-        return false;
-    };
-    width.parse::<u32>().is_ok() && height.parse::<u32>().is_ok()
+    geometry_size(token).is_some()
 }
 
-fn from_xrandr(outputs: Vec<XOutput>, monitor: &str) -> Option<Displays> {
+fn from_xrandr(outputs: &[XOutput], monitor: &str) -> Option<Displays> {
     let ours = outputs
         .iter()
         .find(|output| same_connector(&output.name, monitor))
@@ -730,7 +741,11 @@ fn from_xrandr(outputs: Vec<XOutput>, monitor: &str) -> Option<Displays> {
         known: true,
         second_screen,
         output_size,
-        refresh_hz: ours.refresh_hz,
+        refresh_hz: ours
+            .modes
+            .iter()
+            .find(|mode| mode.active)
+            .map(|mode| mode.hz),
         external_screens,
     })
 }
@@ -743,9 +758,12 @@ fn mode_size(mode: &str) -> Option<(u32, u32)> {
 
 /// `2560x1440+0+0` → `(2560, 1440)`.
 fn geometry_size(token: &str) -> Option<(u32, u32)> {
-    let (size, _) = token.split_once('+')?;
-    let (width, height) = size.split_once('x')?;
-    Some((width.parse().ok()?, height.parse().ok()?))
+    let (size, position) = token.split_once(['+', '-'])?;
+    let position = position.strip_prefix('-').unwrap_or(position);
+    let (x, y) = position.split_once(['+', '-'])?;
+    x.parse::<u32>().ok()?;
+    y.strip_prefix('-').unwrap_or(y).parse::<u32>().ok()?;
+    mode_size(size)
 }
 
 /// `card1-DP-1` and `DP-1` are the same connector.
@@ -790,7 +808,7 @@ mod tests {
             {"id":2,"name":"eDP-1","connected":true,"enabled":true,"clones":[]}
         ]}"#;
         let root: KScreenRoot = serde_json::from_str(json).unwrap();
-        let displays = from_kscreen(root, "dp-1").unwrap();
+        let displays = from_kscreen(&root, "dp-1").unwrap();
         assert!(displays.known);
         assert!(displays.second_screen);
         assert_eq!(displays.output_size, Some((5120, 1440)));
@@ -804,7 +822,7 @@ mod tests {
             {"id":3,"name":"HDMI-A-1","connected":true,"enabled":false,"clones":[]}
         ]}"#;
         let root: KScreenRoot = serde_json::from_str(json).unwrap();
-        let displays = from_kscreen(root, "card1-DP-1").unwrap();
+        let displays = from_kscreen(&root, "card1-DP-1").unwrap();
         assert!(!displays.second_screen);
     }
 
@@ -814,7 +832,7 @@ mod tests {
             {"id":2,"name":"eDP-1","connected":true,"enabled":true,"clones":[]}
         ]}"#;
         let root: KScreenRoot = serde_json::from_str(json).unwrap();
-        assert!(from_kscreen(root, "dp-1").is_none());
+        assert!(from_kscreen(&root, "dp-1").is_none());
     }
 
     #[test]
@@ -825,8 +843,9 @@ DP-1 connected 2560x1440+2560+0 (normal left inverted right x axis y axis) 600mm
 HDMI-A-1 disconnected (normal left inverted right x axis y axis)
 ";
         let outputs = parse_xrandr(text);
-        assert_eq!(outputs.len(), 2);
-        let displays = from_xrandr(outputs, "card1-DP-1").unwrap();
+        assert_eq!(outputs.len(), 3);
+        assert!(!outputs[2].connected);
+        let displays = from_xrandr(&outputs, "card1-DP-1").unwrap();
         assert!(displays.second_screen);
         assert_eq!(displays.output_size, Some((2560, 1440)));
     }
@@ -838,7 +857,7 @@ DP-1 connected 2560x1440+0+0 (normal left inverted right x axis y axis) 600mm x 
 HDMI-A-1 connected 2560x1440+0+0 (normal left inverted right x axis y axis) 600mm x 340mm
 ";
         let outputs = parse_xrandr(text);
-        let displays = from_xrandr(outputs, "card1-DP-1").unwrap();
+        let displays = from_xrandr(&outputs, "card1-DP-1").unwrap();
         assert!(displays.known);
         assert!(!displays.second_screen);
     }
@@ -855,7 +874,7 @@ HDMI-A-1 connected 2560x1440+0+0 (normal left inverted right x axis y axis) 600m
             {"id":2,"name":"eDP-1","connected":false,"enabled":false,"clones":[]}
         ]}"#;
         let root: KScreenRoot = serde_json::from_str(json).unwrap();
-        let displays = from_kscreen(root, "dp-1").unwrap();
+        let displays = from_kscreen(&root, "dp-1").unwrap();
         let hz = displays.refresh_hz.unwrap();
         assert!((hz - 59.98).abs() < 0.01, "unexpected refresh rate {hz}");
         assert_eq!(displays.refresh_too_high_for_pip(), None);
@@ -896,7 +915,7 @@ HDMI-A-1 connected 2560x1440+0+0 (normal left inverted right x axis y axis) 600m
                  "size":{"width":5120,"height":1440}}]}
         ]}"#;
         let root: KScreenRoot = serde_json::from_str(json).unwrap();
-        let displays = from_kscreen(root, "dp-1").unwrap();
+        let displays = from_kscreen(&root, "dp-1").unwrap();
         assert_eq!(displays.refresh_too_high_for_pip(), Some(165.0));
     }
 
@@ -912,7 +931,7 @@ DP-1 connected 5120x1440+2560+0 (normal left inverted right x axis y axis) 600mm
 HDMI-A-1 disconnected (normal left inverted right x axis y axis)
 ";
         let outputs = parse_xrandr(text);
-        let displays = from_xrandr(outputs, "card1-DP-1").unwrap();
+        let displays = from_xrandr(&outputs, "card1-DP-1").unwrap();
         let hz = displays.refresh_hz.unwrap();
         assert!((hz - 59.94).abs() < 0.01, "unexpected refresh rate {hz}");
         assert_eq!(displays.refresh_too_high_for_pip(), None);

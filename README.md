@@ -292,6 +292,23 @@ Mirrored Power Button setting: its DDC/CI mapping has not been established.
 USB Charge, Super USB-C Charging, Smart Power and HDMI version can also be
 configured from Port Settings. See the [Lenovo user guide](https://download.lenovo.com/consumer/monitor/r45w_30_f234455y0_german.pdf), p. 2-5.
 
+## Confirming monitor changes
+
+After changing PBP, PIP, True Split, DisplayPort version or USB speed, you have
+**15 seconds** to choose **Keep**. **Revert**, Escape, or closing the
+window during an unconfirmed change starts the same rollback as waiting for the
+countdown. The DDC worker runs the countdown even if the screen goes black.
+
+Rollback restores the affected settings from the first successful startup read,
+not from the last change you kept. That snapshot stays in memory and is not
+replaced by Refresh. The app won't start a preview if it lacks the startup
+settings needed for rollback. The desktop mode and refresh rate are also checked
+on supported KScreen or XRandR sessions.
+
+If the monitor stops responding to DDC/CI, the app may be unable to restore it.
+Use a second screen to open **Rescue** if automatic rollback fails. The timer
+cannot run if the application process is forcibly stopped.
+
 ## Rescue mode
 
 The Rescue page exists for the case where a split leaves the monitor without a

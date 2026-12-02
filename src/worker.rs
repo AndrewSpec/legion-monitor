@@ -7,7 +7,9 @@ use crate::topology::{self, Displays};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{Receiver, Sender};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+mod preview;
 
 /// Codes we always want to know (in addition to what the monitor reports).
 const ALWAYS: [u8; 7] = ddc::CORE;
@@ -77,14 +79,9 @@ pub enum Cmd {
     },
     /// Closes the PIP/PBP window and returns to a single picture.
     ///
-    /// `source` is the monitor input this computer runs on. When it is given,
-    /// both halves are first pointed at that source and the single picture is
-    /// confirmed on it, so closing the split cannot leave the desktop black.
+    /// `source` is the monitor input this computer runs on.
     DisableMultiView {
         source: Option<u16>,
-        /// PbP needs both halves pointed at our source before closing; in PiP
-        /// only the main input matters.
-        pbp: bool,
     },
     /// Rescue mode: restores a single picture even when the monitor currently
     /// shows nothing usable. It always turns the hardware True Split off
@@ -94,6 +91,30 @@ pub enum Cmd {
         brightness: Option<u16>,
         contrast: Option<u16>,
     },
+    PreviewDecision {
+        id: u64,
+        keep: bool,
+    },
+    CancelPreview,
+    SetPbpLayout(u16),
+}
+
+impl Cmd {
+    pub fn needs_preview(&self) -> bool {
+        match self {
+            Self::SetFeature { index, .. } => {
+                *index == catalog::TRUE_SPLIT_FEATURE || catalog::R45W_PORT_FEATURES.contains(index)
+            }
+            Self::SetPbp { .. }
+            | Self::SetPbpLayout(_)
+            | Self::ApplyPip { .. }
+            | Self::DisableMultiView { .. } => true,
+            Self::ApplySplit {
+                enable_pbp, layout, ..
+            } => *enable_pbp || layout.is_some(),
+            _ => false,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -118,6 +139,14 @@ pub enum Ev {
     Values(BTreeMap<u8, VcpValue>),
     Displays(Displays),
     Busy(bool),
+    PreviewStarted,
+    PreviewReady {
+        id: u64,
+        deadline: Instant,
+    },
+    PreviewRestoring,
+    PreviewFinished,
+    PreviewValues(BTreeMap<u8, VcpValue>),
     Notice(Key, String, bool),
     Log(LogLine),
     /// Value read from `0xF7` for the selected feature. `None` means no
@@ -143,8 +172,15 @@ impl Worker {
             .spawn(move || {
                 let mut mon: Option<Monitor> = None;
                 let mut caps = Capabilities::default();
+                let mut baseline = None;
+                let mut preview_id = 0;
 
                 while let Ok(cmd) = crx.recv() {
+                    if cmd.needs_preview() {
+                        preview_id += 1;
+                        preview::run(cmd, preview_id, baseline.as_ref(), &mut mon, &crx, &etx);
+                        continue;
+                    }
                     match cmd {
                         Cmd::Init | Cmd::Refresh => {
                             let _ = etx.send(Ev::Busy(true));
@@ -173,11 +209,7 @@ impl Worker {
                                         continue;
                                     }
                                 }
-                                let displays = mon
-                                    .as_ref()
-                                    .map(|m| topology::scan(&m.connector))
-                                    .unwrap_or_default();
-                                let _ = etx.send(Ev::Displays(displays));
+
                                 if let Some(m) = &mon {
                                     match ddc::capabilities(m.display) {
                                         Ok(c) => {
@@ -198,9 +230,23 @@ impl Worker {
                                 }
                             }
                             if let Some(m) = &mon {
+                                let (displays, desktop) = if baseline.is_none() {
+                                    topology::scan_with_baseline(&m.connector)
+                                } else {
+                                    (topology::scan(&m.connector), None)
+                                };
+                                let _ = etx.send(Ev::Displays(displays));
                                 let vals = read_codes(m.display, &caps);
+                                let indexed = preview::read_indexed(m, &caps, &etx);
+                                if baseline.is_none() && !vals.is_empty() {
+                                    baseline = Some(preview::Baseline::new(
+                                        m.clone(),
+                                        vals.clone(),
+                                        indexed,
+                                        desktop,
+                                    ));
+                                }
                                 let _ = etx.send(Ev::Values(vals));
-                                refresh_port_features(m, &caps, &etx);
                             }
                             let _ = etx.send(Ev::Busy(false));
                         }
@@ -236,188 +282,17 @@ impl Worker {
                         }
 
                         Cmd::SetFeature { index, value } => {
-                            let Some(m) = mon.clone() else {
-                                let _ =
-                                    etx.send(Ev::Notice(Key::ErrNotConnected, String::new(), true));
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            };
                             let _ = etx.send(Ev::Busy(true));
-                            // True Split is different from PIP/PBP: lowering the
-                            // refresh before F8/F7 makes the monitor re-enumerate
-                            // at the wrong moment, so the mode is activated first
-                            // and the two new screens are switched to 60 Hz below.
-                            let port_feature = catalog::R45W_PORT_FEATURES.contains(&index);
-                            if m.is_r45w_30()
-                                && port_feature
-                                && (!caps.has_indexed_features()
-                                    || !port_feature_value_is_valid(index, value))
-                            {
-                                let _ = etx.send(Ev::Notice(Key::WriteFailed, String::new(), true));
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            }
-                            // Lenovo's 0xFA mutex query is 0xF700 | index.
-                            let token = 0xf700 | (index & 0xff);
-                            let locked = if port_feature {
-                                // DP Select and USB Select return F701, not the
-                                // query with its low bit set, when locked.
-                                ddc::locked_with_reply(m.display, token, 0xf701)
-                            } else {
-                                ddc::locked(m.display, token)
-                            };
-                            if locked {
-                                let _ = etx.send(Ev::Notice(Key::ErrLocked, String::new(), true));
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            }
-                            let mut failure = None;
-                            let mut index_failed = None;
-                            for (code, val) in [
-                                (catalog::FEATURE_INDEX, index),
-                                (catalog::FEATURE_VALUE, value),
-                            ] {
-                                write_log(&etx, code, val);
-                                if let Err(e) = ddc::set(m.display, code, val) {
-                                    let _ = etx.send(Ev::Log(LogLine::Text(e.clone())));
-                                    if code == catalog::FEATURE_INDEX {
-                                        // Without the selector the value write
-                                        // would land on whichever feature the
-                                        // monitor selected last, so stop here.
-                                        index_failed = Some(e);
-                                        break;
-                                    }
-                                    if !ddc::is_transient(&e) {
-                                        failure = Some(e);
-                                    }
-                                }
-                                // The index needs a moment to latch before the
-                                // value write; the value write itself lands
-                                // slower on this monitor.
-                                thread::sleep(if code == catalog::FEATURE_INDEX {
-                                    FEATURE_INDEX_SETTLE
-                                } else {
-                                    Duration::from_millis(500)
-                                });
-                            }
-                            if index_failed.is_some() {
-                                let _ = etx.send(Ev::Notice(
-                                    Key::WriteFailed,
-                                    String::new(),
-                                    true,
-                                ));
-                                let _ = etx.send(Ev::Feature { index, value: None });
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            }
-                            if index == catalog::TRUE_SPLIT_FEATURE && value != 0 {
-                                // The monitor re-enumerates into two screens;
-                                // wait for both to appear before touching their
-                                // refresh rates.
-                                thread::sleep(Duration::from_millis(6000));
-                                let mut applied = Vec::new();
-                                let mut last_error = None;
-                                let mut settled = false;
-                                for attempt in 0..3 {
-                                    match topology::set_refresh_60_all() {
-                                        Ok(list) => {
-                                            // An empty list is a success: both
-                                            // split outputs are already enabled
-                                            // and at 60 Hz, so there is nothing
-                                            // to change and no reason to retry.
-                                            applied = list;
-                                            settled = true;
-                                            break;
-                                        }
-                                        Err(error) => last_error = Some(error),
-                                    }
-                                    if attempt < 2 {
-                                        // The second screen may still be
-                                        // appearing; refresh the topology and
-                                        // retry before reporting a failure.
-                                        thread::sleep(Duration::from_millis(1500));
-                                        let _ = etx
-                                            .send(Ev::Displays(topology::scan(&m.connector)));
-                                    }
-                                }
-                                if !settled {
-                                    if let Some(error) = last_error {
-                                        let _ = etx.send(Ev::Notice(
-                                            Key::ErrRefresh60,
-                                            error,
-                                            true,
-                                        ));
-                                    }
-                                }
-                                if !applied.is_empty() {
-                                    let summary = applied
-                                        .iter()
-                                        .map(|(name, hz)| format!("{name}={hz:.2}Hz"))
-                                        .collect::<Vec<_>>()
-                                        .join(", ");
-                                    let _ = etx.send(Ev::Log(LogLine::Text(format!(
-                                        "True Split: lowered refresh on {summary}"
-                                    ))));
-                                } else if settled {
-                                    let _ = etx.send(Ev::Log(LogLine::Text(
-                                        "True Split: both external screens are enabled and already at 60 Hz"
-                                            .to_string(),
-                                    )));
-                                }
-                                thread::sleep(Duration::from_millis(2000));
-                                let _ = etx.send(Ev::Displays(topology::scan(&m.connector)));
-                            }
-                            let mut got = None;
-                            let attempts = if index == catalog::TRUE_SPLIT_FEATURE && value != 0 {
-                                5
-                            } else {
-                                3
-                            };
-                            for attempt in 0..attempts {
-                                got = ddc::read(m.display, &[catalog::FEATURE_VALUE])
-                                    .get(&catalog::FEATURE_VALUE)
-                                    .map(|v| v.value);
-                                if got == Some(value) {
-                                    break;
-                                }
-                                if attempt + 1 < attempts {
-                                    thread::sleep(Duration::from_millis(600));
-                                }
-                            }
-                            let (key, error) = if failure.is_some() {
-                                (Key::WriteFailed, true)
-                            } else if got == Some(value) {
-                                (Key::WriteConfirmed, false)
-                            } else {
-                                // True Split re-enumerates the link; a missing
-                                // readback is expected and not a failed write.
-                                (Key::WriteUnconfirmed, true)
-                            };
-                            let argument = if key == Key::WriteConfirmed { "1" } else { "" };
-                            let _ = etx.send(Ev::Notice(key, argument.to_owned(), error));
-                            if m.is_r45w_30() && port_feature {
-                                got = got.filter(|value| port_feature_value_is_valid(index, *value));
-                                // Bandwidth changes can renegotiate the video link.
-                                let _ = etx.send(Ev::Displays(topology::scan(&m.connector)));
-                            }
-                            let _ = etx.send(Ev::Feature { index, value: got });
-                            if index == catalog::TRUE_SPLIT_FEATURE {
-                                thread::sleep(Duration::from_millis(1500));
-                                let _ =
-                                    etx.send(Ev::Displays(topology::scan(&m.connector)));
-                                // A True Split change re-enumerates the link
-                                // (DP-2 becomes half-width DP-3 and the
-                                // internal panel appears); reading every VCP
-                                // code here can block for minutes on the new
-                                // topology. Keep the last known values and let
-                                // the user/refresh read them again.
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            }
-                            let vals = read_codes(m.display, &caps);
-                            let _ = etx.send(Ev::Values(vals));
+                            preview::set_other_feature(mon.as_ref(), index, value, &etx);
                             let _ = etx.send(Ev::Busy(false));
                         }
+                        Cmd::SetPbp { .. }
+                        | Cmd::SetPbpLayout(_)
+                        | Cmd::ApplyPip { .. }
+                        | Cmd::DisableMultiView { .. } => {
+                            unreachable!("protected command handled before dispatch");
+                        }
+                        Cmd::PreviewDecision { .. } | Cmd::CancelPreview => {}
 
                         Cmd::Apply(list) => {
                             let Some(m) = mon.clone() else {
@@ -520,314 +395,6 @@ impl Worker {
                             let _ = etx.send(Ev::Busy(false));
                         }
 
-                        Cmd::SetPbp { layout, source } => {
-                            let Some(m) = mon.clone() else {
-                                let _ =
-                                    etx.send(Ev::Notice(Key::ErrNotConnected, String::new(), true));
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            };
-                            let _ = etx.send(Ev::Busy(true));
-                            if !ensure_refresh_60(&etx, &m) {
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            }
-                            let mut failure = None;
-                            // Lenovo's SetPIPPBPState maps PBP to 0xA5 = 0x0200;
-                            // 0x0100 in PBP froze the monitor's OSD.
-                            for &(code, value) in &pbp_plan(layout, source) {
-                                write_log(&etx, code, value);
-                                if let Err(e) = ddc::set(m.display, code, value) {
-                                    let _ = etx.send(Ev::Log(LogLine::Text(e.clone())));
-                                    if !ddc::is_transient(&e) {
-                                        failure = Some(e);
-                                    }
-                                }
-                                settle();
-                            }
-                            let vals = read_codes(m.display, &caps);
-                            let (key, argument, error) =
-                                mode_feedback(MultiMode::PictureByPicture, &vals, failure);
-                            let _ = etx.send(Ev::Notice(key, argument, error));
-                            let _ = etx.send(Ev::Values(vals));
-                            // The DP EDID shrinks to one half; give the
-                            // compositor time to apply it, then rescan so PBP
-                            // detection sees the half-width output.
-                            thread::sleep(Duration::from_millis(1200));
-                            let _ = etx.send(Ev::Displays(topology::scan(&m.connector)));
-                            let _ = etx.send(Ev::Busy(false));
-                        }
-
-                        Cmd::ApplyPip {
-                            corner,
-                            main,
-                            source,
-                            leave_pbp,
-                        } => {
-                            let Some(m) = mon.clone() else {
-                                let _ =
-                                    etx.send(Ev::Notice(Key::ErrNotConnected, String::new(), true));
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            };
-                            let _ = etx.send(Ev::Busy(true));
-                            if !ensure_refresh_60(&etx, &m) {
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            }
-                            let mut failure = None;
-                            let mut stopped = None;
-
-                            // Lenovo's SetPIPWndRect checks the 0xA5 mutex before
-                            // touching the window; a locked feature means another
-                            // setting owns PIP right now.
-                            if ddc::locked(m.display, 0xa500) {
-                                let _ = etx.send(Ev::Notice(Key::ErrLocked, String::new(), true));
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            }
-
-                            if leave_pbp {
-                                match main {
-                                    None => stopped = Some(Key::ErrSelfSourceUnknown),
-                                    Some(main_source) => {
-                                        for &(code, value) in &single_plan(Some(main_source), true)
-                                        {
-                                            write_log(&etx, code, value);
-                                            if let Err(e) = ddc::set(m.display, code, value) {
-                                                // The monitor answers EIO while it
-                                                // switches modes but applies the
-                                                // write; the state probe below
-                                                // decides whether it worked.
-                                                let _ = etx.send(Ev::Log(LogLine::Text(e)));
-                                            }
-                                            if code == 0xa5 {
-                                                thread::sleep(Duration::from_millis(400));
-                                            } else if code == 0x60 {
-                                                settle();
-                                            } else {
-                                                thread::sleep(Duration::from_millis(120));
-                                            }
-                                        }
-                                        settle();
-                                        thread::sleep(Duration::from_millis(300));
-                                        // F4 is the state register. Retry because
-                                        // a read during the mode change can fail;
-                                        // refuse to open PIP while a split remains.
-                                        if failure.is_none() {
-                                            let mut probe = None;
-                                            for attempt in 0..3 {
-                                                if let Some(value) = ddc::read(m.display, &[0xf4])
-                                                    .get(&0xf4)
-                                                    .map(|v| v.value)
-                                                {
-                                                    probe = Some(value);
-                                                    if catalog::multi_mode(Some(value))
-                                                        == MultiMode::Off
-                                                    {
-                                                        break;
-                                                    }
-                                                }
-                                                if attempt < 2 {
-                                                    thread::sleep(Duration::from_millis(300));
-                                                }
-                                            }
-                                            match probe {
-                                                Some(value)
-                                                    if catalog::multi_mode(Some(value))
-                                                        != MultiMode::Off =>
-                                                {
-                                                    stopped = Some(Key::WriteMismatch)
-                                                }
-                                                None => stopped = Some(Key::WriteUnconfirmed),
-                                                Some(_) => {}
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Hardware order (verified on the R45w-30): the
-                            // rectangle has to be written before 0xA5 selects
-                            // the window. 0x60 is the write that actually
-                            // creates the PIP window and it re-enumerates the
-                            // scaler, so it comes last and DDC is expected to
-                            // disappear for a few seconds afterwards.
-                            if failure.is_none() && stopped.is_none() {
-                                // Lenovo hides the window while it moves:
-                                // 0xA4 = 0, write 0x95..0x98, 0xA4 = 0xFFFF.
-                                // Preflight the show value: some firmware rejects
-                                // it, and hiding first would then leave the whole
-                                // picture masked with no way to bring it back.
-                                write_log(&etx, 0xa4, 0xffff);
-                                let mask_ok = match ddc::set(m.display, 0xa4, 0xffff) {
-                                    Ok(()) => true,
-                                    Err(e) => {
-                                        let _ = etx.send(Ev::Log(LogLine::Text(e)));
-                                        false
-                                    }
-                                };
-                                if mask_ok {
-                                    write_log(&etx, 0xa4, 0x0000);
-                                    if let Err(e) = ddc::set(m.display, 0xa4, 0) {
-                                        let _ = etx.send(Ev::Log(LogLine::Text(e)));
-                                    }
-                                    thread::sleep(Duration::from_millis(120));
-                                }
-                                for &(code, value) in &pip_rect_plan(corner) {
-                                    write_log(&etx, code, value);
-                                    if let Err(e) = ddc::set(m.display, code, value) {
-                                        let _ = etx.send(Ev::Log(LogLine::Text(e.clone())));
-                                        failure = Some(e);
-                                        break;
-                                    }
-                                    thread::sleep(Duration::from_millis(120));
-                                }
-                                if failure.is_none() && mask_ok {
-                                    // Never leave the mask closed: retry the
-                                    // show write even when the first one is
-                                    // rejected (the monitor can answer EIO and
-                                    // still apply it).
-                                    write_log(&etx, 0xa4, 0xffff);
-                                    let mut shown = false;
-                                    for attempt in 0..5 {
-                                        match ddc::set(m.display, 0xa4, 0xffff) {
-                                            Ok(()) => {
-                                                shown = true;
-                                                break;
-                                            }
-                                            Err(e) => {
-                                                if attempt == 0 {
-                                                    let _ = etx
-                                                        .send(Ev::Log(LogLine::Text(e)));
-                                                }
-                                                thread::sleep(Duration::from_millis(250));
-                                            }
-                                        }
-                                    }
-                                    if !shown {
-                                        let _ = etx.send(Ev::Log(LogLine::Text(
-                                            "0xA4 show mask was rejected".to_string(),
-                                        )));
-                                        stopped = Some(Key::WriteUnconfirmed);
-                                    }
-                                }
-                            }
-
-                            // Select the PIP window after the rectangle is in
-                            // place. 0xF2 is the swap command, not a mode, and
-                            // A5 is the only vendor state switch.
-                            if failure.is_none() && stopped.is_none() {
-                                write_log(&etx, 0xa5, 0x0100);
-                                if let Err(e) = ddc::set(m.display, 0xa5, 0x0100) {
-                                    let _ = etx.send(Ev::Log(LogLine::Text(e)));
-                                }
-                                thread::sleep(Duration::from_millis(400));
-                            }
-
-                            // 0x60 = (secondary << 8) | primary. This write is
-                            // what opens PIP on the R45w-30; it also makes the
-                            // monitor re-enumerate, so tolerate EIO and give it
-                            // time to come back before probing F4/rect.
-                            let mut pip_pair = None;
-                            if failure.is_none() && stopped.is_none() {
-                                if let (Some(main_source), Some(second)) = (main, source) {
-                                    let pair = catalog::window_pair(main_source, second);
-                                    write_log(&etx, 0x60, pair);
-                                    if let Err(e) = ddc::set(m.display, 0x60, pair) {
-                                        let _ = etx.send(Ev::Log(LogLine::Text(e)));
-                                    }
-                                    pip_pair = Some(pair);
-                                    thread::sleep(Duration::from_millis(5000));
-                                }
-                            }
-
-                            // The scaler may still be re-enumerating. Probe F4
-                            // and, when the window did not open, retry the pair
-                            // once after DDC comes back.
-                            if failure.is_none() && stopped.is_none() {
-                                if let Some(pair) = pip_pair {
-                                    let mut open = false;
-                                    for _ in 0..3 {
-                                        if let Some(value) = ddc::read(m.display, &[0xf4])
-                                            .get(&0xf4)
-                                            .map(|v| v.value)
-                                        {
-                                            if matches!(
-                                                catalog::multi_mode(Some(value)),
-                                                MultiMode::PictureInPicture
-                                            ) {
-                                                open = true;
-                                                break;
-                                            }
-                                        }
-                                        thread::sleep(Duration::from_millis(700));
-                                    }
-                                    if !open {
-                                        write_log(&etx, 0x60, pair);
-                                        if let Err(e) = ddc::set(m.display, 0x60, pair) {
-                                            let _ = etx.send(Ev::Log(LogLine::Text(e)));
-                                        }
-                                        thread::sleep(Duration::from_millis(5000));
-                                    }
-                                }
-                            }
-
-                            // In single mode this same write changes the main
-                            // picture, so only trust the rectangle after the
-                            // 0x60 handshake above has had time to settle.
-                            if failure.is_none() && stopped.is_none() {
-                                let mut rect_seen = None;
-                                for attempt in 0..3 {
-                                    let vals = ddc::read(
-                                        m.display,
-                                        &[0x95, 0x96, 0x97, 0x98],
-                                    );
-                                    let got = |code: u8| {
-                                        vals.get(&code).map(|value| value.value)
-                                    };
-                                    match (
-                                        got(0x95),
-                                        got(0x96),
-                                        got(0x97),
-                                        got(0x98),
-                                    ) {
-                                        (Some(left), Some(top), Some(right), Some(bottom))
-                                            if (left, top, right, bottom) == corner =>
-                                        {
-                                            rect_seen = Some(true);
-                                            break;
-                                        }
-                                        (Some(left), Some(top), Some(right), Some(bottom)) => {
-                                            rect_seen = Some(false);
-                                            let _ = etx.send(Ev::Log(LogLine::Text(format!(
-                                                "PIP rectangle readback {left},{top},{right},{bottom}"
-                                            ))));
-                                            break;
-                                        }
-                                        _ => {}
-                                    }
-                                    if attempt < 2 {
-                                        thread::sleep(Duration::from_millis(300));
-                                    }
-                                }
-                                match rect_seen {
-                                    Some(true) => {}
-                                    Some(false) => stopped = Some(Key::WriteMismatch),
-                                    None => stopped = Some(Key::WriteUnconfirmed),
-                                }
-                            }
-                            settle();
-                            let vals = read_codes(m.display, &caps);
-                            let (key, argument, error) = match stopped {
-                                Some(key) => (key, String::new(), true),
-                                None => pip_feedback(corner, &vals, failure),
-                            };
-                            let _ = etx.send(Ev::Notice(key, argument, error));
-                            let _ = etx.send(Ev::Values(vals));
-                            let _ = etx.send(Ev::Busy(false));
-                        }
-
                         Cmd::Rescue {
                             source,
                             brightness,
@@ -865,41 +432,6 @@ impl Worker {
                             let _ = etx.send(Ev::Displays(topology::scan(&m.connector)));
                             let _ = etx.send(Ev::Busy(false));
                         }
-
-                        Cmd::DisableMultiView { source, pbp } => {
-                            let Some(m) = mon.clone() else {
-                                let _ =
-                                    etx.send(Ev::Notice(Key::ErrNotConnected, String::new(), true));
-                                let _ = etx.send(Ev::Busy(false));
-                                continue;
-                            };
-                            let _ = etx.send(Ev::Busy(true));
-                            for &(code, value) in &single_plan(source, pbp) {
-                                write_log(&etx, code, value);
-                                if let Err(e) = ddc::set(m.display, code, value) {
-                                    // A5 and 0x60 both answer EIO during a mode
-                                    // change even when they land; the readback
-                                    // below decides whether the desktop is on
-                                    // our source.
-                                    let _ = etx.send(Ev::Log(LogLine::Text(e)));
-                                }
-                                settle();
-                            }
-                            let vals = read_codes(m.display, &caps);
-                            let (key, argument, error) = single_feedback(source, &vals, None);
-                            let _ = etx.send(Ev::Notice(key, argument, error));
-                            // The single path always clears F7. Tell the UI so
-                            // it stops labelling the remaining PBP-shaped F4
-                            // readback (during re-enumeration) as True Split.
-                            let _ = etx.send(Ev::Feature {
-                                index: catalog::TRUE_SPLIT_FEATURE,
-                                value: Some(0),
-                            });
-                            let _ = etx.send(Ev::Values(vals));
-                            thread::sleep(Duration::from_millis(900));
-                            let _ = etx.send(Ev::Displays(topology::scan(&m.connector)));
-                            let _ = etx.send(Ev::Busy(false));
-                        }
                     }
                 }
             })
@@ -907,55 +439,6 @@ impl Worker {
 
         Worker { tx: ctx, rx: erx }
     }
-}
-
-/// Writes that enter PBP and set its layout, in the order Lenovo uses.
-/// Ensures the desktop link is at 60 Hz before a mode that the monitor only
-/// supports at that rate (PIP and True Split). Returns false (after telling the
-/// interface why) when the desktop reported a higher rate and the switch failed.
-fn ensure_refresh_60(etx: &Sender<Ev>, monitor: &Monitor) -> bool {
-    if topology::scan(&monitor.connector)
-        .refresh_too_high_for_pip()
-        .is_none()
-    {
-        return true;
-    }
-    match topology::set_refresh_60(&monitor.connector) {
-        Ok(hz) => {
-            let _ = etx.send(Ev::Log(LogLine::Text(format!(
-                "Lowered the desktop refresh rate to {hz:.2} Hz for PIP/PBP"
-            ))));
-            // The compositor needs a moment to apply the mode, and the
-            // monitor may drop DDC while it re-locks the link.
-            thread::sleep(Duration::from_millis(2500));
-            let _ = etx.send(Ev::Displays(topology::scan(&monitor.connector)));
-            true
-        }
-        Err(error) => {
-            let _ = etx.send(Ev::Notice(Key::ErrRefresh60, error, true));
-            false
-        }
-    }
-}
-
-fn pbp_plan(layout: Option<u16>, source: Option<u16>) -> Vec<(u8, u16)> {
-    // A hardware True Split left on by the OSD or an older build keeps both
-    // halves on one source. Clear it before opening a real PBP split.
-    let mut plan = vec![
-        (catalog::FEATURE_INDEX, catalog::TRUE_SPLIT_FEATURE),
-        (catalog::FEATURE_VALUE, 0),
-        (0xa5, 0x0200),
-    ];
-    if let Some(value) = layout {
-        plan.push((0xf5, value));
-    }
-    // PBP needs both half-source bytes. Starting from a known pair makes the
-    // state readable and lets the user change either half; leaving 0x60 alone
-    // showed the monitor's old pair and the pickers could not recover it.
-    if let Some(source) = source {
-        plan.push((0x60, catalog::window_pair(source, source)));
-    }
-    plan
 }
 
 /// Writes that set both halves of a PBP split. A valid layout is omitted, so
@@ -1035,33 +518,6 @@ fn pip_rect_plan(corner: (u16, u16, u16, u16)) -> Vec<(u8, u16)> {
     vec![(0x95, left), (0x96, top), (0x97, right), (0x98, bottom)]
 }
 
-/// Checks the PIP rectangle back. 0xA5 and 0xA4 are not readable state
-/// (they read as zero), so the geometry is the only useful confirmation.
-fn pip_feedback(
-    corner: (u16, u16, u16, u16),
-    observed: &BTreeMap<u8, VcpValue>,
-    failure: Option<String>,
-) -> (Key, String, bool) {
-    if let Some(error) = failure {
-        return (Key::WriteFailed, error, true);
-    }
-    let have = catalog::multi_mode(observed.get(&0xf4).map(|v| v.value));
-    if have != MultiMode::PictureInPicture {
-        return (Key::WriteMismatch, "0xF4".to_string(), true);
-    }
-    let read = |code: u8| observed.get(&code).map(|value| value.value);
-    match (read(0x95), read(0x96), read(0x97), read(0x98)) {
-        (Some(left), Some(top), Some(right), Some(bottom)) => {
-            if (left, top, right, bottom) == corner {
-                (Key::WriteConfirmed, "1".to_string(), false)
-            } else {
-                (Key::WriteMismatch, "1".to_string(), true)
-            }
-        }
-        _ => (Key::WriteUnconfirmed, String::new(), true),
-    }
-}
-
 fn write_log(etx: &Sender<Ev>, code: u8, value: u16) {
     let _ = etx.send(Ev::Log(LogLine::Key(
         Key::LogWrite,
@@ -1116,33 +572,6 @@ fn single_feedback(
     (Key::WriteConfirmed, "1".to_string(), false)
 }
 
-/// Checks the window state reported by F4.
-fn mode_feedback(
-    want: MultiMode,
-    observed: &BTreeMap<u8, VcpValue>,
-    failure: Option<String>,
-) -> (Key, String, bool) {
-    if let Some(error) = failure {
-        return (Key::WriteFailed, error, true);
-    }
-    let have = catalog::multi_mode(observed.get(&0xf4).map(|value| value.value));
-    // F4 is the authoritative status register. If it was not read, accept an
-    // active F5 layout as the only fallback for PBP.
-    let split_by_layout = want == MultiMode::PictureByPicture
-        && have == MultiMode::Unknown
-        && observed
-            .get(&0xf5)
-            .and_then(|value| catalog::split_layout_for(value.value))
-            .is_some();
-    if have == want || split_by_layout {
-        (Key::WriteConfirmed, "1".to_string(), false)
-    } else if have == MultiMode::Unknown {
-        (Key::WriteUnconfirmed, String::new(), true)
-    } else {
-        (Key::WriteMismatch, "0xF4".to_string(), true)
-    }
-}
-
 /// A successful transport (--noverify) is not proof that the monitor changed.
 fn write_feedback(
     requested: &[(u8, u16)],
@@ -1179,30 +608,6 @@ fn port_feature_value_is_valid(index: u16, value: u16) -> bool {
         .iter()
         .find(|feature| feature.index == index)
         .is_some_and(|feature| feature.options_for(true).iter().any(|(v, _)| *v == value))
-}
-
-fn refresh_port_features(monitor: &Monitor, caps: &Capabilities, events: &Sender<Ev>) {
-    let supported = monitor.is_r45w_30() && caps.has_indexed_features();
-    for index in catalog::R45W_PORT_FEATURES {
-        let value = if supported {
-            match ddc::set(monitor.display, catalog::FEATURE_INDEX, index) {
-                Ok(()) => {
-                    thread::sleep(FEATURE_INDEX_SETTLE);
-                    ddc::read(monitor.display, &[catalog::FEATURE_VALUE])
-                        .get(&catalog::FEATURE_VALUE)
-                        .map(|v| v.value)
-                        .filter(|value| port_feature_value_is_valid(index, *value))
-                }
-                Err(error) => {
-                    let _ = events.send(Ev::Log(LogLine::Text(error)));
-                    None
-                }
-            }
-        } else {
-            None
-        };
-        let _ = events.send(Ev::Feature { index, value });
-    }
 }
 
 fn codes_to_read(caps: &Capabilities) -> Vec<u8> {
@@ -1404,7 +809,11 @@ mod tests {
                     .recv_timeout(Duration::from_secs(180))
                     .expect("worker deadline")
                 {
-                    Ev::Values(v) => values = v,
+                    Ev::Values(v) | Ev::PreviewValues(v) => values = v,
+                    Ev::PreviewReady { id, .. } => worker
+                        .tx
+                        .send(Cmd::PreviewDecision { id, keep: true })
+                        .expect("confirm opt-in live test change"),
                     Ev::Notice(key, arg, error) => {
                         eprintln!("NOTICE {key:?}: {arg}, error={error}");
                         notice = Some((key, error));
@@ -1425,7 +834,6 @@ mod tests {
             .tx
             .send(Cmd::DisableMultiView {
                 source: Some(source),
-                pbp: false,
             })
             .expect("queue disable");
         let _ = finish(&worker);
@@ -1457,7 +865,7 @@ mod tests {
             values.get(&0x98).map(|v| v.value),
         );
         eprintln!("PIP notice={notice:?} f4={f4:?} rect={rect:?}");
-        assert_eq!(notice, Some((Key::WriteConfirmed, false)));
+        assert_eq!(notice, Some((Key::PreviewKept, false)));
         assert_eq!(
             catalog::multi_mode(f4),
             catalog::MultiMode::PictureInPicture,
@@ -1478,7 +886,6 @@ mod tests {
             .tx
             .send(Cmd::DisableMultiView {
                 source: Some(source),
-                pbp: false,
             })
             .expect("queue restore");
         let _ = finish(&worker);
@@ -1505,7 +912,11 @@ mod tests {
                     .recv_timeout(Duration::from_secs(240))
                     .expect("worker deadline")
                 {
-                    Ev::Values(v) => values = v,
+                    Ev::Values(v) | Ev::PreviewValues(v) => values = v,
+                    Ev::PreviewReady { id, .. } => worker
+                        .tx
+                        .send(Cmd::PreviewDecision { id, keep: true })
+                        .expect("confirm opt-in live test change"),
                     Ev::Notice(key, arg, error) => {
                         eprintln!("NOTICE {key:?}: {arg}, error={error}");
                         notice = Some((key, error));
@@ -1522,10 +933,7 @@ mod tests {
         let _ = finish(&worker);
         worker
             .tx
-            .send(Cmd::DisableMultiView {
-                source: Some(0x31),
-                pbp: false,
-            })
+            .send(Cmd::DisableMultiView { source: Some(0x31) })
             .expect("queue disable");
         let _ = finish(&worker);
         std::thread::sleep(Duration::from_secs(3));
@@ -1554,17 +962,14 @@ mod tests {
         std::thread::sleep(Duration::from_secs(3));
         worker
             .tx
-            .send(Cmd::DisableMultiView {
-                source: Some(0x31),
-                pbp: false,
-            })
+            .send(Cmd::DisableMultiView { source: Some(0x31) })
             .expect("queue restore");
         let _ = finish(&worker);
 
         assert!(
             matches!(
                 notice,
-                Some((Key::WriteConfirmed, false)) | Some((Key::WriteUnconfirmed, true))
+                Some((Key::PreviewKept, false)) | Some((Key::WriteUnconfirmed, true))
             ),
             "unexpected True Split result: {notice:?}"
         );
@@ -1591,7 +996,11 @@ mod tests {
                     .recv_timeout(Duration::from_secs(180))
                     .expect("worker deadline")
                 {
-                    Ev::Values(v) => values = v,
+                    Ev::Values(v) | Ev::PreviewValues(v) => values = v,
+                    Ev::PreviewReady { id, .. } => worker
+                        .tx
+                        .send(Cmd::PreviewDecision { id, keep: true })
+                        .expect("confirm opt-in live test change"),
                     Ev::Notice(key, arg, error) => {
                         eprintln!("NOTICE {key:?}: {arg}, error={error}");
                         notice = Some((key, error));
@@ -1612,7 +1021,6 @@ mod tests {
             .tx
             .send(Cmd::DisableMultiView {
                 source: Some(source),
-                pbp: false,
             })
             .expect("queue disable");
         let _ = finish(&worker);
@@ -1638,7 +1046,7 @@ mod tests {
                 values.get(&0x98).map(|v| v.value),
             );
             eprintln!("corner {corner:?} notice={notice:?} f4={f4:?} rect={seen:?}");
-            assert_eq!(notice, Some((Key::WriteConfirmed, false)));
+            assert_eq!(notice, Some((Key::PreviewKept, false)));
             assert_eq!(
                 catalog::multi_mode(f4),
                 catalog::MultiMode::PictureInPicture
@@ -1655,7 +1063,6 @@ mod tests {
             .tx
             .send(Cmd::DisableMultiView {
                 source: Some(source),
-                pbp: false,
             })
             .expect("queue restore");
         let _ = finish(&worker);
@@ -1667,20 +1074,6 @@ mod tests {
         assert_eq!(
             split_plan(0x11, 0x31, Some(0x0101), true),
             vec![(0xa5, 0x0200), (0xf5, 0x0101), (0x60, 0x3111)]
-        );
-        assert_eq!(
-            pbp_plan(None, None),
-            vec![(0xf8, 0x15), (0xf7, 0), (0xa5, 0x0200)]
-        );
-        assert_eq!(
-            pbp_plan(Some(0x0101), Some(0x31)),
-            vec![
-                (0xf8, 0x15),
-                (0xf7, 0),
-                (0xa5, 0x0200),
-                (0xf5, 0x0101),
-                (0x60, 0x3131),
-            ]
         );
         assert!(!split_plan(0x11, 0x31, None, false)
             .iter()
@@ -1715,22 +1108,6 @@ mod tests {
     }
 
     #[test]
-    fn pip_feedback_checks_the_reported_rectangle() {
-        let value = |v: u16| VcpValue {
-            value: v,
-            max: 5120,
-        };
-        let mut observed = BTreeMap::new();
-        observed.insert(0xf4, value(0x0100));
-        for (code, v) in [(0x95, 2560), (0x96, 0), (0x97, 5120), (0x98, 720)] {
-            observed.insert(code, value(v));
-        }
-        assert!(!pip_feedback((2560, 0, 5120, 720), &observed, None).2);
-        assert!(pip_feedback((0, 0, 2560, 720), &observed, None).2);
-        assert!(pip_feedback((2560, 0, 5120, 720), &BTreeMap::new(), None).2);
-    }
-
-    #[test]
     fn rescue_plan_turns_true_split_off_before_picture_settings() {
         let plan = rescue_plan(0x31, Some(80), Some(60));
         assert_eq!(
@@ -1746,25 +1123,6 @@ mod tests {
                 (0x12, 60),
             ]
         );
-    }
-
-    #[test]
-    fn pbp_feedback_uses_f4_and_falls_back_to_the_layout() {
-        let value = |v: u16| VcpValue {
-            value: v,
-            max: 0xffff,
-        };
-        let mut observed = BTreeMap::new();
-        observed.insert(0xf4, value(0x0200));
-        assert!(!mode_feedback(MultiMode::PictureByPicture, &observed, None).2);
-        // F4 missing: an active F5 layout is the only fallback.
-        observed.remove(&0xf4);
-        observed.insert(0xf5, value(0x0101));
-        assert!(!mode_feedback(MultiMode::PictureByPicture, &observed, None).2);
-        // Neither register: unconfirmed, not a mismatch.
-        observed.remove(&0xf5);
-        assert!(mode_feedback(MultiMode::PictureByPicture, &observed, None).2);
-        assert!(mode_feedback(MultiMode::PictureByPicture, &BTreeMap::new(), None).2);
     }
 
     #[test]

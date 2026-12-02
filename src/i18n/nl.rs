@@ -16,8 +16,14 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterControl, "bediend via DDC/CI"),
     (FooterShortcuts, "F1 / F2 — configuratie A / B"),
     (Language, "Taal"),
-    (StartupWarningTitle, "Let op: deze app is nog in ontwikkeling"),
-    (StartupWarningBody, "De app kan fouten bevatten. Na het wijzigen van instellingen kan de monitor zijn beeld verliezen of niet meer reageren. Mogelijk hebt u een tweede scherm nodig om Herstel te openen en de opgeslagen instellingen terug te zetten."),
+    (
+        StartupWarningTitle,
+        "Let op: deze app is nog in ontwikkeling",
+    ),
+    (
+        StartupWarningBody,
+        "De app kan fouten bevatten. Na het wijzigen van instellingen kan de monitor zijn beeld verliezen of niet meer reageren. Mogelijk hebt u een tweede scherm nodig om Herstel te openen en de opgeslagen instellingen terug te zetten.",
+    ),
     (StartupWarningDismiss, "Begrepen"),
     (StartupWarningRescue, "Herstel openen"),
     // navigation
@@ -30,21 +36,68 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (NavProfiles, "Profielen"),
     (NavAdvanced, "Geavanceerd"),
     (NavRescue, "Herstel"),
-    (RescueDesc, "Bewaart een werkend beeld zodat een kapotte splitsing ongedaan kan worden gemaakt zonder het scherm te zien."),
+    (
+        RescueDesc,
+        "Bewaart een werkend beeld zodat een kapotte splitsing ongedaan kan worden gemaakt zonder het scherm te zien.",
+    ),
     (CardRescueBase, "Opgeslagen staat"),
-    (RescueEmpty, "Nog geen staat opgeslagen. Sla er een op als het beeld correct is."),
+    (
+        RescueEmpty,
+        "Nog geen staat opgeslagen. Sla er een op als het beeld correct is.",
+    ),
     (RescueSave, "Huidige staat opslaan"),
     (RescueSaved, "Opgeslagen"),
     (RescueSource, "Bron"),
     (CardRescueRestore, "Herstel"),
-    (RescueHint, "Sluit de splitsing en keer terug naar het opgeslagen enkele beeld op zijn bron."),
+    (
+        RescueHint,
+        "Sluit de splitsing en keer terug naar het opgeslagen enkele beeld op zijn bron.",
+    ),
     (RescueArm, "Bewapenen na opnieuw verbinden"),
-    (RescueArmedWait, "Bewapend — wachten tot de monitor opnieuw wordt aangesloten."),
+    (
+        RescueArmedWait,
+        "Bewapend — wachten tot de monitor opnieuw wordt aangesloten.",
+    ),
     (RescueRestoreNow, "Nu herstellen"),
     (RescueRestored, "Opgeslagen beeld hersteld."),
     (RescueFailed, "Het beeld kon niet worden hersteld."),
-    (RescueNoMonitor, "Geen monitor — de staat blijft bewaard en de app blijft de verbinding controleren."),
+    (
+        RescueNoMonitor,
+        "Geen monitor — de staat blijft bewaard en de app blijft de verbinding controleren.",
+    ),
     (RescueNeedSingle, "Sla alleen op bij een enkel beeld."),
+    // monitor-change preview
+    (PreviewTitle, "Voorbeeld van monitorwijziging"),
+    (PreviewApplying, "Monitorinstellingen toepassen…"),
+    (
+        PreviewCountdown,
+        "Deze instellingen behouden? Als u niet op ‘Behouden’ klikt, worden de instellingen van bij het opstarten over {} s hersteld.",
+    ),
+    (PreviewKeep, "Behouden"),
+    (PreviewRevert, "Terugdraaien"),
+    (PreviewKeeping, "Monitorinstellingen behouden…"),
+    (PreviewKept, "De monitorinstellingen zijn behouden."),
+    (
+        PreviewRestoring,
+        "Instellingen van bij het opstarten herstellen…",
+    ),
+    (
+        PreviewUnavailable,
+        "Het voorbeeld kon niet veilig worden gestart.",
+    ),
+    (
+        PreviewReverted,
+        "De instellingen van bij het opstarten zijn hersteld.",
+    ),
+    (
+        PreviewRestoreFailedTitle,
+        "Herstel kon niet worden gecontroleerd",
+    ),
+    (
+        PreviewRestoreFailed,
+        "De app kon niet controleren of de instellingen van bij het opstarten zijn hersteld. Open Herstel als het beeld onbruikbaar is.",
+    ),
+    (PreviewDismiss, "Sluiten"),
     // disconnected banner
     (BannerTitle, "Monitor is niet aangesloten"),
     (
@@ -54,7 +107,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (BannerRetry, "Opnieuw zoeken"),
     (Details, "Technische details"),
     // errors
-    (ErrNoDisplay, "Geen monitor gevonden die via DDC/CI reageert."),
+    (
+        ErrNoDisplay,
+        "Geen monitor gevonden die via DDC/CI reageert.",
+    ),
     (
         ErrLaptop,
         "Een laptopscherm ondersteunt geen DDC/CI — alleen een externe monitor kan worden bediend.",
@@ -63,7 +119,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
         ErrPermission,
         "Geen toegang tot de i2c-bus — voeg uw gebruiker toe aan de groep i2c.",
     ),
-    (ErrGeneric, "De monitorinstellingen konden niet worden uitgelezen."),
+    (
+        ErrGeneric,
+        "De monitorinstellingen konden niet worden uitgelezen.",
+    ),
     (ErrNotConnected, "De monitor is niet aangesloten."),
     (ErrCreateDir, "Kan {} niet aanmaken: {}"),
     (ErrSaveProfiles, "Kan profielen niet opslaan: {}"),
@@ -85,16 +144,34 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardWindows, "Deelvensters"),
     (SaveAs, "Opslaan als {}"),
     (NoSplit, "Er is geen beeldsplitsing actief."),
-    (ModeHint, "Bij het wisselen van modus kan het scherm even zwart worden — dat is normaal."),
+    (
+        ModeHint,
+        "Bij het wisselen van modus kan het scherm even zwart worden — dat is normaal.",
+    ),
     // screen preview
     (CardScreen, "Monitor en schermverdeling"),
-    (ScreenAspectEdid, "Beeldverhouding uit de EDID van de monitor."),
-    (ScreenAspectModel, "Beeldverhouding herkend aan het monitormodel."),
-    (ScreenAspectDesktop, "Beeldverhouding uit de huidige bureaubladmodus."),
-    (ScreenAspectDefault, "Beeldverhouding onbekend — de 16:9-tekening is indicatief."),
+    (
+        ScreenAspectEdid,
+        "Beeldverhouding uit de EDID van de monitor.",
+    ),
+    (
+        ScreenAspectModel,
+        "Beeldverhouding herkend aan het monitormodel.",
+    ),
+    (
+        ScreenAspectDesktop,
+        "Beeldverhouding uit de huidige bureaubladmodus.",
+    ),
+    (
+        ScreenAspectDefault,
+        "Beeldverhouding onbekend — de 16:9-tekening is indicatief.",
+    ),
     (ScreenThisPc, "DEZE COMPUTER"),
     (ScreenFull, "VOLLEDIG SCHERM"),
-    (ScreenApproxSplit, "De voorbeeldweergave van de verdeling is bij benadering: de monitor heeft deze indeling niet bevestigd."),
+    (
+        ScreenApproxSplit,
+        "De voorbeeldweergave van de verdeling is bij benadering: de monitor heeft deze indeling niet bevestigd.",
+    ),
     // picture
     (ImgTitle, "Beeld"),
     (
@@ -104,7 +181,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardImageParams, "Beeldparameters"),
     // color
     (ColTitle, "Kleur"),
-    (ColDesc, "Kleurtemperatuur, voorinstellingen en correctie van RGB-kanalen."),
+    (
+        ColDesc,
+        "Kleurtemperatuur, voorinstellingen en correctie van RGB-kanalen.",
+    ),
     (CardColorTemp, "Kleurtemperatuur"),
     (CardColorPreset, "Kleurvoorinstelling"),
     (CardRgb, "RGB-kanalen"),
@@ -124,28 +204,64 @@ pub const ENTRIES: &[(Key, &str)] = &[
     ),
     (MvMode, "Modus"),
     (CardLayouts, "Vensterindeling"),
-    (LayoutHint, "Elke tegel tekent de verdeling die zijn code vraagt; ? markeert een indeling die de monitor niet heeft bevestigd. Een indeling schrijven kan het beeld onderbreken."),
+    (
+        LayoutHint,
+        "Elke tegel tekent de verdeling die zijn code vraagt; ? markeert een indeling die de monitor niet heeft bevestigd. Een indeling schrijven kan het beeld onderbreken.",
+    ),
     (CardTrueSplit, "True Split"),
-    (TrueSplitHint, "Twee vensters naast elkaar. Deze monitor past 50/50 en ongeveer 70/30 toe; de andere indelingscodes veranderen het beeld niet."),
-    (TrueSplitUsbCNote, "True Split werkt alleen via USB-C. Schakel de monitor naar de USB-C-ingang om het te gebruiken."),
-    (TrueSplitSourceNote, "Beide helften tonen hetzelfde USB-C-beeld, maar het systeem ziet twee monitors. Stel hun indeling in bij de beeldscherminstellingen."),
-    (TrueSplitRefreshNote, "True Split switches the link and creates two screens; the app enables both external screens, disables the built-in panel if it turns on by itself, and sets both to 60 Hz."),
+    (
+        TrueSplitHint,
+        "Twee vensters naast elkaar. Deze monitor past 50/50 en ongeveer 70/30 toe; de andere indelingscodes veranderen het beeld niet.",
+    ),
+    (
+        TrueSplitUsbCNote,
+        "True Split werkt alleen via USB-C. Schakel de monitor naar de USB-C-ingang om het te gebruiken.",
+    ),
+    (
+        TrueSplitSourceNote,
+        "Beide helften tonen hetzelfde USB-C-beeld, maar het systeem ziet twee monitors. Stel hun indeling in bij de beeldscherminstellingen.",
+    ),
+    (
+        TrueSplitRefreshNote,
+        "True Split switches the link and creates two screens; the app enables both external screens, disables the built-in panel if it turns on by itself, and sets both to 60 Hz.",
+    ),
     (Split5050, "50 / 50"),
     (Split7030, "70 / 30"),
     (CardPbp, "Beeld naast beeld (PBP)"),
-    (PbpHint, "Twee bronnen naast elkaar. Deze monitor past 50/50 toe. Kies een bron voor elke helft."),
+    (
+        PbpHint,
+        "Twee bronnen naast elkaar. Deze monitor past 50/50 toe. Kies een bron voor elke helft.",
+    ),
     (CardPip, "Beeld in beeld"),
-    (PipHint, "Het tweede beeld neemt een kwart van het scherm in. Kies de hoek waar het moet staan."),
-    (PipNeeds60Fmt, "Beeld in beeld vereist een 60 Hz-verbinding. De monitor draait op {} Hz — verlaag eerst de vernieuwingsfrequentie in de beeldscherminstellingen van het systeem."),
-    (RefreshAuto60Fmt, "Above 60 Hz the app lowers the refresh rate to 60 Hz before switching (currently {} Hz)."),
-    (ErrRefresh60, "Could not switch the display to 60 Hz; nothing was changed."),
+    (
+        PipHint,
+        "Het tweede beeld neemt een kwart van het scherm in. Kies de hoek waar het moet staan.",
+    ),
+    (
+        PipNeeds60Fmt,
+        "Beeld in beeld vereist een 60 Hz-verbinding. De monitor draait op {} Hz — verlaag eerst de vernieuwingsfrequentie in de beeldscherminstellingen van het systeem.",
+    ),
+    (
+        RefreshAuto60Fmt,
+        "Above 60 Hz the app lowers the refresh rate to 60 Hz before switching (currently {} Hz).",
+    ),
+    (
+        ErrRefresh60,
+        "Could not switch the display to 60 Hz; nothing was changed.",
+    ),
     (PipCornerTopLeft, "Linksboven"),
     (PipCornerTopRight, "Rechtsboven"),
     (PipCornerBottomLeft, "Linksonder"),
     (PipCornerBottomRight, "Rechtsonder"),
     (CardWindowsShort, "Vensters"),
-    (WindowsNote, "In PBP worden beide bronnen in register 0x60 geschreven: links in de lage byte, rechts in de hoge byte. Wisselen is niet nodig — de rechterhelft wordt direct ingesteld."),
-    (SourcesPreview, "Bronnen uitgelezen uit de monitor — alleen ter weergave."),
+    (
+        WindowsNote,
+        "In PBP worden beide bronnen in register 0x60 geschreven: links in de lage byte, rechts in de hoge byte. Wisselen is niet nodig — de rechterhelft wordt direct ingesteld.",
+    ),
+    (
+        SourcesPreview,
+        "Bronnen uitgelezen uit de monitor — alleen ter weergave.",
+    ),
     (SourceFmt, "Bron: {}"),
     (InputUnknownFmt, "Ingang 0x{}"),
     // profiles
@@ -174,11 +290,17 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (Apply, "Toepassen"),
     (Overwrite, "Overschrijven"),
     (Delete, "Verwijderen"),
-    (SaveSlotTip, "Huidige instellingen opslaan als configuratie {}"),
+    (
+        SaveSlotTip,
+        "Huidige instellingen opslaan als configuratie {}",
+    ),
     (Cancel, "Annuleren"),
     // advanced
     (AdvTitle, "Geavanceerd"),
-    (AdvDesc, "Minder gebruikelijke functies en fabrikantinstellingen."),
+    (
+        AdvDesc,
+        "Minder gebruikelijke functies en fabrikantinstellingen.",
+    ),
     (CardMonitor, "Monitorfuncties"),
     (VolLabel, "Volume"),
     (MuteLabel, "Dempen"),
@@ -192,9 +314,15 @@ pub const ENTRIES: &[(Key, &str)] = &[
     ),
     (NoVendor, "Er zijn geen fabrikantfuncties uitgelezen."),
     (CardReset, "Instellingen herstellen"),
-    (ResetDesc, "Herstelt de fabrieksinstellingen van de monitor."),
+    (
+        ResetDesc,
+        "Herstelt de fabrieksinstellingen van de monitor.",
+    ),
     (ResetBtn, "Fabrieksinstellingen herstellen"),
-    (ResetConfirm, "Weet u het zeker? De monitorinstellingen worden teruggezet naar de fabrieksinstellingen."),
+    (
+        ResetConfirm,
+        "Weet u het zeker? De monitorinstellingen worden teruggezet naar de fabrieksinstellingen.",
+    ),
     (ResetYes, "Ja, herstellen"),
     (CardLog, "Logboek"),
     (LogEmpty, "Geen vermeldingen."),
@@ -259,7 +387,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (InputUnknown, "Onbekend"),
     // toasts
     (ToastApplied, "Profiel toegepast ({} instellingen)"),
-    (ToastAppliedErrors, "Profiel toegepast, {} instellingen geweigerd"),
+    (
+        ToastAppliedErrors,
+        "Profiel toegepast, {} instellingen geweigerd",
+    ),
     (ToastProfileDeleted, "Profiel verwijderd"),
     (ToastSlotDeleted, "Configuratie verwijderd"),
     (ToastSaved, "{} instellingen opgeslagen"),
@@ -272,14 +403,34 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (ModePbp, "PBP"),
     (ModeTrueSplit, "True Split"),
     (SelfSource, "Bron van deze computer"),
-    (SelfSourceHint, "Nodig om het beeld terug te laten keren op dit bureaublad wanneer de splitsing wordt uitgeschakeld."),
-    (SelfSourceUnknown, "Kan niet bepalen welke ingang deze computer gebruikt — selecteer deze hierboven."),
-    (ErrSelfSourceUnknown, "De bron van deze computer is niet geselecteerd; de splitsing blijft actief."),
-    (ErrTrueSplitUsbC, "True Split vereist de USB-C-ingang; er is niets gewijzigd."),
-    (SecondScreenNote, "Een tweede scherm gedetecteerd — de splitsing uitschakelen vereist geen bronwijziging."),
-    (NoSecondScreenNote, "Geen tweede scherm gedetecteerd — de splitsing uitschakelen selecteert de bron van deze computer."),
-    (DisplaysUnknownNote, "Kon de schermlijst niet controleren — de splitsing uitschakelen gebruikt de bron van deze computer."),
-
+    (
+        SelfSourceHint,
+        "Nodig om het beeld terug te laten keren op dit bureaublad wanneer de splitsing wordt uitgeschakeld.",
+    ),
+    (
+        SelfSourceUnknown,
+        "Kan niet bepalen welke ingang deze computer gebruikt — selecteer deze hierboven.",
+    ),
+    (
+        ErrSelfSourceUnknown,
+        "De bron van deze computer is niet geselecteerd; de splitsing blijft actief.",
+    ),
+    (
+        ErrTrueSplitUsbC,
+        "True Split vereist de USB-C-ingang; er is niets gewijzigd.",
+    ),
+    (
+        SecondScreenNote,
+        "Een tweede scherm gedetecteerd — de splitsing uitschakelen vereist geen bronwijziging.",
+    ),
+    (
+        NoSecondScreenNote,
+        "Geen tweede scherm gedetecteerd — de splitsing uitschakelen selecteert de bron van deze computer.",
+    ),
+    (
+        DisplaysUnknownNote,
+        "Kon de schermlijst niet controleren — de splitsing uitschakelen gebruikt de bron van deze computer.",
+    ),
     // ── monitor feature labels and hints ────────────────────────────────
     (FnClockPhase, "Klok / fase"),
     (FnRedOffset, "Roodoffset"),
@@ -320,25 +471,44 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (InfoOsdControl, "OSD-bediening"),
     (InfoVcpVersion, "VCP-protocolversie"),
     // write confirmation and read limitations
-    (WriteConfirmed, "Controle-uitlezing bevestigd: {} instellingen"),
-    (WriteMismatch, "De monitor heeft {} instellingen niet bevestigd"),
-    (WriteUnconfirmed, "Opdracht verzonden — volledige controle-uitlezing niet beschikbaar"),
+    (
+        WriteConfirmed,
+        "Controle-uitlezing bevestigd: {} instellingen",
+    ),
+    (
+        WriteMismatch,
+        "De monitor heeft {} instellingen niet bevestigd",
+    ),
+    (
+        WriteUnconfirmed,
+        "Opdracht verzonden — volledige controle-uitlezing niet beschikbaar",
+    ),
     (WriteFailed, "Schrijven onderbroken: {}"),
-    (ExperimentalMulti, "PBP en PIP zijn experimenteel; uitlezen bevestigt het werkelijke beeld niet."),
+    (
+        ExperimentalMulti,
+        "PBP en PIP zijn experimenteel; uitlezen bevestigt het werkelijke beeld niet.",
+    ),
     (
         PartialRead,
         "Sommige instellingen konden niet worden uitgelezen. Ontbrekende waarden zijn niet bevestigd; vernieuw om het opnieuw te proberen.",
     ),
-    (ProfileSkipped, "Het profiel bevat {} instellingen die niet automatisch opnieuw worden toegepast."),
-    (WindowsUnknown, "Vensterbronnen zijn niet beschikbaar of niet geverifieerd."),
-    (ProfileBusy, "Wacht tot het uitlezen van de monitor is voltooid voordat u een profiel opslaat."),
-
+    (
+        ProfileSkipped,
+        "Het profiel bevat {} instellingen die niet automatisch opnieuw worden toegepast.",
+    ),
+    (
+        WindowsUnknown,
+        "Vensterbronnen zijn niet beschikbaar of niet geverifieerd.",
+    ),
+    (
+        ProfileBusy,
+        "Wacht tot het uitlezen van de monitor is voltooid voordat u een profiel opslaat.",
+    ),
     // ── worker log ────────────────────────────────────────────────────
     (LogDetected, "{} gedetecteerd (bus {})"),
     (LogFeatures, "De monitor meldt {} functies"),
     (LogCapsFailed, "Kan monitorfuncties niet uitlezen: {}"),
     (LogWrite, "Schrijven {} = {}"),
-
     // ── --dump report ─────────────────────────────────────────────────
     (DumpMonitor, "Monitor:  {} ({})"),
     (DumpBus, "Bus: {}   DDC/CI: {}"),
@@ -350,19 +520,27 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (DumpWindows, "Vensters: links = {}, rechts = {}"),
     (DumpCapsFailed, "Kan monitorfuncties niet uitlezen: {}"),
     (DumpNoMonitor, "Monitor niet aangesloten."),
-    (DumpConnect, "Sluit de monitor aan via USB-C / DP / HDMI en probeer het opnieuw."),
+    (
+        DumpConnect,
+        "Sluit de monitor aan via USB-C / DP / HDMI en probeer het opnieuw.",
+    ),
     (DumpDetails, "Technische details: {}"),
-
     // ── about ─────────────────────────────────────────────────────────
     (NavAbout, "Over"),
     (AbtDesc, "Applicatieversie, auteur en projectlinks."),
-    (AbtTagline, "Monitorbesturing via DDC/CI voor de Lenovo Legion R45w-30."),
+    (
+        AbtTagline,
+        "Monitorbesturing via DDC/CI voor de Lenovo Legion R45w-30.",
+    ),
     (AbtCardApp, "Applicatie"),
     (AbtAuthor, "Auteur"),
     (AbtLicense, "Licentie"),
     (AbtSource, "Broncode"),
     (AbtCardUpdates, "Updates"),
-    (AbtUpdatesBody, "Releaseopmerkingen en nieuwere versies worden op GitHub gepubliceerd."),
+    (
+        AbtUpdatesBody,
+        "Releaseopmerkingen en nieuwere versies worden op GitHub gepubliceerd.",
+    ),
     (AbtReleases, "GitHub-releases openen"),
     // Lenovo feature controls — English fallback until translated.
     (FnOverdrive, "Over drive"),
@@ -374,22 +552,58 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FnUsbSpeed, "USB speed"),
     (FnKvm, "KVM over USB-C"),
     (FnOverclock, "Overclock"),
-    (HintOverdrive, "Pixel response overdrive — higher can add overshoot"),
+    (
+        HintOverdrive,
+        "Pixel response overdrive — higher can add overshoot",
+    ),
     (HintDcr, "Adjusts contrast dynamically with the picture"),
     (HintHdr, "High dynamic range mode reported by the monitor"),
     (HintScaling, "How the input picture fills the panel"),
     (HintGameMode, "Game-specific picture preset"),
-    (HintDpSelect, "DisplayPort link version; change only if the source needs it"),
-    (HintUsbSpeed, "Snelheid van de USB-hub. Wijzigen kan invloed hebben op de verversingssnelheid van het scherm."),
-    (PortControlUnavailable, "De monitor heeft voor deze instelling geen DDC/CI-bediening gemeld. Gebruik het monitormenu."),
-    (PortReadUnavailable, "De huidige waarde kon niet worden gelezen. Druk op F5 om het opnieuw te proberen."),
+    (
+        HintDpSelect,
+        "DisplayPort link version; change only if the source needs it",
+    ),
+    (
+        HintUsbSpeed,
+        "Snelheid van de USB-hub. Wijzigen kan invloed hebben op de verversingssnelheid van het scherm.",
+    ),
+    (
+        PortControlUnavailable,
+        "De monitor heeft voor deze instelling geen DDC/CI-bediening gemeld. Gebruik het monitormenu.",
+    ),
+    (
+        PortReadUnavailable,
+        "De huidige waarde kon niet worden gelezen. Druk op F5 om het opnieuw te proberen.",
+    ),
     (CardPortOsd, "Instellingen in het monitormenu"),
-    (MirroredPowerHint, "Kies Port Settings > Mirrored Power Button > USB-C > On om een compatibele computer te wekken met de aan-uitknop van de monitor. HDMI heeft een eigen instelling. De app leest of wijzigt deze opties niet."),
-    (OtherPortOsdHint, "In Port Settings kun je ook USB Charge, Super USB-C Charging, Smart Power en de HDMI-versie instellen."),
-    (HintKvm, "Routes keyboard and mouse together with the video source"),
-    (HintOverclock, "Runs the panel above its nominal refresh rate"),
+    (
+        MirroredPowerHint,
+        "Kies Port Settings > Mirrored Power Button > USB-C > On om een compatibele computer te wekken met de aan-uitknop van de monitor. HDMI heeft een eigen instelling. De app leest of wijzigt deze opties niet.",
+    ),
+    (
+        OtherPortOsdHint,
+        "In Port Settings kun je ook USB Charge, Super USB-C Charging, Smart Power en de HDMI-versie instellen.",
+    ),
+    (
+        HintKvm,
+        "Routes keyboard and mouse together with the video source",
+    ),
+    (
+        HintOverclock,
+        "Runs the panel above its nominal refresh rate",
+    ),
     (CardExtraFeatures, "Lenovo features"),
-    (ExtraFeaturesHint, "Written through the F8/F7 feature registers, the same way Lenovo Accessories and Display Manager does it."),
-    (ErrLocked, "Another monitor setting currently owns this function; nothing was changed."),
-    (TrueSplitArm, "I understand the screen will re-enumerate — enable True Split controls"),
+    (
+        ExtraFeaturesHint,
+        "Written through the F8/F7 feature registers, the same way Lenovo Accessories and Display Manager does it.",
+    ),
+    (
+        ErrLocked,
+        "Another monitor setting currently owns this function; nothing was changed.",
+    ),
+    (
+        TrueSplitArm,
+        "I understand the screen will re-enumerate — enable True Split controls",
+    ),
 ];

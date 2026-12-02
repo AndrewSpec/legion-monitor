@@ -16,8 +16,14 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterControl, "controlled via DDC/CI"),
     (FooterShortcuts, "F1 / F2 — configuration A / B"),
     (Language, "Language"),
-    (StartupWarningTitle, "Warning: this app is under active development"),
-    (StartupWarningBody, "The app may contain bugs. After changing settings, the monitor may lose its picture or stop responding. You may need a second screen to open Rescue and restore the saved settings."),
+    (
+        StartupWarningTitle,
+        "Warning: this app is under active development",
+    ),
+    (
+        StartupWarningBody,
+        "The app may contain bugs. After changing settings, the monitor may lose its picture or stop responding. You may need a second screen to open Rescue and restore the saved settings.",
+    ),
     (StartupWarningDismiss, "Got it"),
     (StartupWarningRescue, "Open Rescue"),
     // navigation
@@ -30,21 +36,59 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (NavProfiles, "Profiles"),
     (NavAdvanced, "Advanced"),
     (NavRescue, "Rescue"),
-    (RescueDesc, "Saves a working picture so a broken split can be undone without seeing the screen."),
+    (
+        RescueDesc,
+        "Saves a working picture so a broken split can be undone without seeing the screen.",
+    ),
     (CardRescueBase, "Saved state"),
-    (RescueEmpty, "No state saved yet. Save one while the picture is correct."),
+    (
+        RescueEmpty,
+        "No state saved yet. Save one while the picture is correct.",
+    ),
     (RescueSave, "Save current state"),
     (RescueSaved, "Saved"),
     (RescueSource, "Source"),
     (CardRescueRestore, "Recovery"),
-    (RescueHint, "Closes the split and returns to the saved single picture on its source."),
+    (
+        RescueHint,
+        "Closes the split and returns to the saved single picture on its source.",
+    ),
     (RescueArm, "Arm after reconnect"),
-    (RescueArmedWait, "Armed — waiting for the monitor to be reconnected."),
+    (
+        RescueArmedWait,
+        "Armed — waiting for the monitor to be reconnected.",
+    ),
     (RescueRestoreNow, "Restore now"),
     (RescueRestored, "Saved picture restored."),
     (RescueFailed, "Could not restore the picture."),
-    (RescueNoMonitor, "No monitor — the state is kept and the app keeps checking the connection."),
-    (RescueNeedSingle, "Save only while a single picture is displayed."),
+    (
+        RescueNoMonitor,
+        "No monitor — the state is kept and the app keeps checking the connection.",
+    ),
+    (
+        RescueNeedSingle,
+        "Save only while a single picture is displayed.",
+    ),
+    // monitor-change preview
+    (PreviewTitle, "Monitor change preview"),
+    (PreviewApplying, "Applying monitor settings…"),
+    (
+        PreviewCountdown,
+        "Keep these settings? Startup settings will be restored in {} s unless you choose Keep.",
+    ),
+    (PreviewKeep, "Keep"),
+    (PreviewRevert, "Revert"),
+    (PreviewKeeping, "Keeping monitor settings…"),
+    (PreviewKept, "Monitor settings kept."),
+    (PreviewRestoring, "Restoring startup settings…"),
+    (PreviewUnavailable, "Could not start the preview safely."),
+    (PreviewReverted, "Startup settings restored."),
+    (PreviewRestoreFailedTitle, "Could not verify restoration"),
+    (
+        PreviewRestoreFailed,
+        "The app could not verify that startup settings were restored. Open Rescue if the picture is unusable.",
+    ),
+    (PreviewDismiss, "Dismiss"),
     // disconnected banner
     (BannerTitle, "Monitor is not connected"),
     (
@@ -85,16 +129,31 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardWindows, "Split windows"),
     (SaveAs, "Save as {}"),
     (NoSplit, "No active picture split."),
-    (ModeHint, "Switching modes may blank the screen for a moment — that is normal."),
+    (
+        ModeHint,
+        "Switching modes may blank the screen for a moment — that is normal.",
+    ),
     // screen preview
     (CardScreen, "Monitor and screen split"),
     (ScreenAspectEdid, "Aspect ratio from the monitor's EDID."),
-    (ScreenAspectModel, "Aspect ratio recognized from the monitor model."),
-    (ScreenAspectDesktop, "Aspect ratio from the current desktop mode."),
-    (ScreenAspectDefault, "Aspect ratio unknown — the 16:9 drawing is illustrative."),
+    (
+        ScreenAspectModel,
+        "Aspect ratio recognized from the monitor model.",
+    ),
+    (
+        ScreenAspectDesktop,
+        "Aspect ratio from the current desktop mode.",
+    ),
+    (
+        ScreenAspectDefault,
+        "Aspect ratio unknown — the 16:9 drawing is illustrative.",
+    ),
     (ScreenThisPc, "THIS PC"),
     (ScreenFull, "FULL SCREEN"),
-    (ScreenApproxSplit, "The split preview is approximate: the monitor has not confirmed this layout."),
+    (
+        ScreenApproxSplit,
+        "The split preview is approximate: the monitor has not confirmed this layout.",
+    ),
     // picture
     (ImgTitle, "Picture"),
     (
@@ -104,7 +163,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardImageParams, "Picture parameters"),
     // color
     (ColTitle, "Color"),
-    (ColDesc, "Color temperature, presets and RGB channel correction."),
+    (
+        ColDesc,
+        "Color temperature, presets and RGB channel correction.",
+    ),
     (CardColorTemp, "Color temperature"),
     (CardColorPreset, "Color preset"),
     (CardRgb, "RGB channels"),
@@ -124,28 +186,64 @@ pub const ENTRIES: &[(Key, &str)] = &[
     ),
     (MvMode, "Mode"),
     (CardLayouts, "Window layout"),
-    (LayoutHint, "Each tile draws the split its code asks for; ? marks a layout the monitor has not confirmed. Writing a layout may interrupt the picture."),
+    (
+        LayoutHint,
+        "Each tile draws the split its code asks for; ? marks a layout the monitor has not confirmed. Writing a layout may interrupt the picture.",
+    ),
     (CardTrueSplit, "True Split"),
-    (TrueSplitHint, "The monitor becomes two separate displays in the system. It works only over USB-C; pick the proportions here, then arrange the screens in the system display settings."),
-    (TrueSplitUsbCNote, "True Split works only over USB-C. Switch the monitor to its USB-C input to use it."),
-    (TrueSplitSourceNote, "Both halves show the same USB-C picture, but the system sees two monitors. Set their arrangement in the system display settings."),
-    (TrueSplitRefreshNote, "True Split switches the link and creates two screens; the app enables both external screens, disables the built-in panel if it turns on by itself, and sets both to 60 Hz."),
+    (
+        TrueSplitHint,
+        "The monitor becomes two separate displays in the system. It works only over USB-C; pick the proportions here, then arrange the screens in the system display settings.",
+    ),
+    (
+        TrueSplitUsbCNote,
+        "True Split works only over USB-C. Switch the monitor to its USB-C input to use it.",
+    ),
+    (
+        TrueSplitSourceNote,
+        "Both halves show the same USB-C picture, but the system sees two monitors. Set their arrangement in the system display settings.",
+    ),
+    (
+        TrueSplitRefreshNote,
+        "True Split switches the link and creates two screens; the app enables both external screens, disables the built-in panel if it turns on by itself, and sets both to 60 Hz.",
+    ),
     (Split5050, "50 / 50"),
     (Split7030, "70 / 30"),
     (CardPbp, "Picture by picture (PBP)"),
-    (PbpHint, "Two inputs side by side. This monitor applies 50/50. Pick a source for each half."),
+    (
+        PbpHint,
+        "Two inputs side by side. This monitor applies 50/50. Pick a source for each half.",
+    ),
     (CardPip, "Picture in picture"),
-    (PipHint, "The second picture takes a quarter of the screen. Pick the corner it should sit in."),
-    (PipNeeds60Fmt, "Picture-in-picture needs a 60 Hz link. The monitor is running at {} Hz — lower the refresh rate in the system display settings first."),
-    (RefreshAuto60Fmt, "Above 60 Hz the app lowers the refresh rate to 60 Hz before switching (currently {} Hz)."),
-    (ErrRefresh60, "Could not switch the display to 60 Hz; nothing was changed."),
+    (
+        PipHint,
+        "The second picture takes a quarter of the screen. Pick the corner it should sit in.",
+    ),
+    (
+        PipNeeds60Fmt,
+        "Picture-in-picture needs a 60 Hz link. The monitor is running at {} Hz — lower the refresh rate in the system display settings first.",
+    ),
+    (
+        RefreshAuto60Fmt,
+        "Above 60 Hz the app lowers the refresh rate to 60 Hz before switching (currently {} Hz).",
+    ),
+    (
+        ErrRefresh60,
+        "Could not switch the display to 60 Hz; nothing was changed.",
+    ),
     (PipCornerTopLeft, "Top left"),
     (PipCornerTopRight, "Top right"),
     (PipCornerBottomLeft, "Bottom left"),
     (PipCornerBottomRight, "Bottom right"),
     (CardWindowsShort, "Windows"),
-    (WindowsNote, "In PBP both sources are written to register 0x60: the left one in the low byte, the right one in the high byte. No swapping is needed — the right half is set directly."),
-    (SourcesPreview, "Sources read from the monitor — preview only."),
+    (
+        WindowsNote,
+        "In PBP both sources are written to register 0x60: the left one in the low byte, the right one in the high byte. No swapping is needed — the right half is set directly.",
+    ),
+    (
+        SourcesPreview,
+        "Sources read from the monitor — preview only.",
+    ),
     (SourceFmt, "Source: {}"),
     (InputUnknownFmt, "Input 0x{}"),
     // profiles
@@ -194,7 +292,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardReset, "Restoring settings"),
     (ResetDesc, "Restores the monitor factory settings."),
     (ResetBtn, "Restore factory settings"),
-    (ResetConfirm, "Are you sure? The monitor settings will return to factory defaults."),
+    (
+        ResetConfirm,
+        "Are you sure? The monitor settings will return to factory defaults.",
+    ),
     (ResetYes, "Yes, restore"),
     (CardLog, "Log"),
     (LogEmpty, "No entries."),
@@ -246,24 +347,60 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (HintPower, "Monitor power state"),
     (HintOsdLang, "On-screen menu language"),
     (HintAnalogStab, "Analog picture stabilisation"),
-    (HintOverdrive, "Pixel response overdrive — higher can add overshoot"),
+    (
+        HintOverdrive,
+        "Pixel response overdrive — higher can add overshoot",
+    ),
     (HintDcr, "Adjusts contrast dynamically with the picture"),
     (HintHdr, "High dynamic range mode reported by the monitor"),
     (HintScaling, "How the input picture fills the panel"),
     (HintGameMode, "Game-specific picture preset"),
-    (HintDpSelect, "DisplayPort link version; change only if the source needs it"),
-    (HintUsbSpeed, "Speed of the monitor's USB hub. Changing it may affect the display refresh rate."),
-    (PortControlUnavailable, "The monitor did not report DDC/CI control for this setting. Use the monitor menu."),
-    (PortReadUnavailable, "Could not read the current value. Press F5 to try again."),
+    (
+        HintDpSelect,
+        "DisplayPort link version; change only if the source needs it",
+    ),
+    (
+        HintUsbSpeed,
+        "Speed of the monitor's USB hub. Changing it may affect the display refresh rate.",
+    ),
+    (
+        PortControlUnavailable,
+        "The monitor did not report DDC/CI control for this setting. Use the monitor menu.",
+    ),
+    (
+        PortReadUnavailable,
+        "Could not read the current value. Press F5 to try again.",
+    ),
     (CardPortOsd, "Settings in the monitor menu"),
-    (MirroredPowerHint, "To wake a compatible computer with the monitor's power button, select Port Settings > Mirrored Power Button > USB-C > On. HDMI has a separate setting. This app does not read or change these options."),
-    (OtherPortOsdHint, "Port Settings also includes USB Charge, Super USB-C Charging, Smart Power and HDMI version. Change these in the monitor menu."),
-    (HintKvm, "Routes keyboard and mouse together with the video source"),
-    (HintOverclock, "Runs the panel above its nominal refresh rate"),
+    (
+        MirroredPowerHint,
+        "To wake a compatible computer with the monitor's power button, select Port Settings > Mirrored Power Button > USB-C > On. HDMI has a separate setting. This app does not read or change these options.",
+    ),
+    (
+        OtherPortOsdHint,
+        "Port Settings also includes USB Charge, Super USB-C Charging, Smart Power and HDMI version. Change these in the monitor menu.",
+    ),
+    (
+        HintKvm,
+        "Routes keyboard and mouse together with the video source",
+    ),
+    (
+        HintOverclock,
+        "Runs the panel above its nominal refresh rate",
+    ),
     (CardExtraFeatures, "Lenovo features"),
-    (ExtraFeaturesHint, "Written through the F8/F7 feature registers, the same way Lenovo Accessories and Display Manager does it."),
-    (ErrLocked, "Another monitor setting currently owns this function; nothing was changed."),
-    (TrueSplitArm, "I understand the screen will re-enumerate — enable True Split controls"),
+    (
+        ExtraFeaturesHint,
+        "Written through the F8/F7 feature registers, the same way Lenovo Accessories and Display Manager does it.",
+    ),
+    (
+        ErrLocked,
+        "Another monitor setting currently owns this function; nothing was changed.",
+    ),
+    (
+        TrueSplitArm,
+        "I understand the screen will re-enumerate — enable True Split controls",
+    ),
     // layouts
     (L101, "Side by side"),
     (L102, "Side by side — mirror"),
@@ -299,14 +436,34 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (ModePbp, "PBP"),
     (ModeTrueSplit, "True Split"),
     (SelfSource, "This computer's source"),
-    (SelfSourceHint, "Required so the picture returns to this desktop when the split is turned off."),
-    (SelfSourceUnknown, "Cannot tell which input this computer uses — select it above."),
-    (ErrSelfSourceUnknown, "This computer's source is not selected; the split was left on."),
-    (ErrTrueSplitUsbC, "True Split needs the USB-C input; nothing was changed."),
-    (SecondScreenNote, "A second screen was detected — turning the split off does not need a source change."),
-    (NoSecondScreenNote, "No second screen was detected — turning the split off will select this computer's source."),
-    (DisplaysUnknownNote, "Could not check the screen list — turning the split off will use this computer's source."),
-
+    (
+        SelfSourceHint,
+        "Required so the picture returns to this desktop when the split is turned off.",
+    ),
+    (
+        SelfSourceUnknown,
+        "Cannot tell which input this computer uses — select it above.",
+    ),
+    (
+        ErrSelfSourceUnknown,
+        "This computer's source is not selected; the split was left on.",
+    ),
+    (
+        ErrTrueSplitUsbC,
+        "True Split needs the USB-C input; nothing was changed.",
+    ),
+    (
+        SecondScreenNote,
+        "A second screen was detected — turning the split off does not need a source change.",
+    ),
+    (
+        NoSecondScreenNote,
+        "No second screen was detected — turning the split off will select this computer's source.",
+    ),
+    (
+        DisplaysUnknownNote,
+        "Could not check the screen list — turning the split off will use this computer's source.",
+    ),
     // ── monitor feature labels and hints ────────────────────────────────
     (FnClockPhase, "Clock / phase"),
     (FnRedOffset, "Red offset"),
@@ -351,21 +508,28 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (WriteMismatch, "Monitor did not confirm {} settings"),
     (WriteUnconfirmed, "Command sent — full readback unavailable"),
     (WriteFailed, "Write interrupted: {}"),
-    (ExperimentalMulti, "PBP and PIP are experimental; readback does not verify the physical picture."),
+    (
+        ExperimentalMulti,
+        "PBP and PIP are experimental; readback does not verify the physical picture.",
+    ),
     (
         PartialRead,
         "Some settings could not be read. Missing values are not confirmed; refresh to retry.",
     ),
-    (ProfileSkipped, "Profile contains {} settings excluded from automatic replay."),
+    (
+        ProfileSkipped,
+        "Profile contains {} settings excluded from automatic replay.",
+    ),
     (WindowsUnknown, "Window sources unavailable or unverified."),
-    (ProfileBusy, "Wait for the monitor read to finish before saving a profile."),
-
+    (
+        ProfileBusy,
+        "Wait for the monitor read to finish before saving a profile.",
+    ),
     // ── worker log ────────────────────────────────────────────────────
     (LogDetected, "Detected {} (bus {})"),
     (LogFeatures, "The monitor reports {} features"),
     (LogCapsFailed, "Could not read monitor features: {}"),
     (LogWrite, "Write {} = {}"),
-
     // ── --dump report ─────────────────────────────────────────────────
     (DumpMonitor, "Monitor:  {} ({})"),
     (DumpBus, "Bus: {}   DDC/CI: {}"),
@@ -377,18 +541,26 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (DumpWindows, "Windows: left = {}, right = {}"),
     (DumpCapsFailed, "Cannot read monitor features: {}"),
     (DumpNoMonitor, "Monitor not connected."),
-    (DumpConnect, "Connect the monitor via USB-C / DP / HDMI and try again."),
+    (
+        DumpConnect,
+        "Connect the monitor via USB-C / DP / HDMI and try again.",
+    ),
     (DumpDetails, "Technical details: {}"),
-
     // ── about ─────────────────────────────────────────────────────────
     (NavAbout, "About"),
     (AbtDesc, "Application version, author and project links."),
-    (AbtTagline, "Monitor control over DDC/CI for the Lenovo Legion R45w-30."),
+    (
+        AbtTagline,
+        "Monitor control over DDC/CI for the Lenovo Legion R45w-30.",
+    ),
     (AbtCardApp, "Application"),
     (AbtAuthor, "Author"),
     (AbtLicense, "License"),
     (AbtSource, "Source code"),
     (AbtCardUpdates, "Updates"),
-    (AbtUpdatesBody, "Release notes and newer versions are published on GitHub."),
+    (
+        AbtUpdatesBody,
+        "Release notes and newer versions are published on GitHub.",
+    ),
     (AbtReleases, "Open GitHub releases"),
 ];

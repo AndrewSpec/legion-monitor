@@ -106,34 +106,76 @@ fn tail(text: &str) -> String {
 
 /// Finds the first working monitor (skips the laptop panel).
 pub fn detect() -> Result<Monitor, String> {
+    let (monitors, diagnostic) = detected_monitors()?;
+    monitors
+        .into_iter()
+        .min_by_key(|m| {
+            m.connector.to_ascii_lowercase().contains("edp")
+                || m.model.to_ascii_lowercase().contains("laptop")
+        })
+        .ok_or(diagnostic)
+}
+
+/// Resolve the same physical monitor after display numbers change. A reported
+/// serial can follow a connector change, but must identify a unique device.
+pub fn detect_same(original: &Monitor) -> Result<Monitor, String> {
+    let (monitors, _) = detected_monitors()?;
+    select_same(original, monitors)
+        .ok_or_else(|| "the original monitor could not be identified uniquely".into())
+}
+
+pub fn has_stable_identity(monitor: &Monitor) -> bool {
+    !monitor.model.is_empty()
+        && (usable_serial(&monitor.serial)
+            || (!monitor.connector.is_empty() && !monitor.bus.is_empty()))
+}
+
+fn usable_serial(serial: &str) -> bool {
+    !serial.is_empty()
+        && !serial.chars().all(|c| c == '0')
+        && !matches!(
+            serial.to_ascii_lowercase().as_str(),
+            "unspecified" | "unknown" | "n/a" | "none"
+        )
+}
+
+pub fn same_identity(original: &Monitor, candidate: &Monitor) -> bool {
+    has_stable_identity(original)
+        && candidate.mfg == original.mfg
+        && candidate.model == original.model
+        && if usable_serial(&original.serial) {
+            candidate.serial == original.serial
+        } else {
+            candidate.connector == original.connector
+                && candidate.bus == original.bus
+                && candidate.serial == original.serial
+        }
+}
+
+fn select_same(original: &Monitor, monitors: Vec<Monitor>) -> Option<Monitor> {
+    if !has_stable_identity(original) {
+        return None;
+    }
+    let mut matches = monitors.into_iter().filter(|m| same_identity(original, m));
+    let monitor = matches.next()?;
+    matches.next().is_none().then_some(monitor)
+}
+
+fn detected_monitors() -> Result<(Vec<Monitor>, String), String> {
     let out = run(&["detect".to_string()])?;
-    let mut best: Option<Monitor> = None;
+    let mut monitors = Vec::new();
     let mut cur: Option<Monitor> = None;
 
-    let flush = |cur: &mut Option<Monitor>, best: &mut Option<Monitor>| {
-        if let Some(m) = cur.take() {
-            if !m.vcp.is_empty() {
-                let is_laptop = m.connector.to_lowercase().contains("edp")
-                    || m.model.to_lowercase().contains("laptop");
-                let better = match best {
-                    None => true,
-                    Some(b) => {
-                        let b_laptop = b.connector.to_lowercase().contains("edp")
-                            || b.model.to_lowercase().contains("laptop");
-                        b_laptop && !is_laptop
-                    }
-                };
-                if better {
-                    *best = Some(m);
-                }
-            }
+    let flush = |cur: &mut Option<Monitor>, monitors: &mut Vec<Monitor>| {
+        if let Some(m) = cur.take().filter(|m| m.display != 0 && !m.vcp.is_empty()) {
+            monitors.push(m);
         }
     };
 
     for line in out.stdout.lines() {
         let t = line.trim();
         if t.starts_with("Display ") || t.starts_with("Invalid display") {
-            flush(&mut cur, &mut best);
+            flush(&mut cur, &mut monitors);
             let display = t
                 .strip_prefix("Display ")
                 .and_then(|s| s.split_whitespace().next())
@@ -161,16 +203,17 @@ pub fn detect() -> Result<Monitor, String> {
             m.vcp = v.trim().to_string();
         }
     }
-    flush(&mut cur, &mut best);
+    flush(&mut cur, &mut monitors);
 
-    best.ok_or_else(|| {
-        let msg = tail(&out.stdout);
-        if msg.is_empty() {
+    let diagnostic = tail(&out.stdout);
+    Ok((
+        monitors,
+        if diagnostic.is_empty() {
             "no monitor supporting DDC/CI was found".to_string()
         } else {
-            msg
-        }
-    })
+            diagnostic
+        },
+    ))
 }
 
 /// Reads the list of features supported by the monitor.
@@ -614,6 +657,47 @@ mod tests {
         input_card_name, is_transient, parse_capabilities, parse_vcp_line, parse_verbose_line,
         VcpValue,
     };
+
+    #[test]
+    fn reenumeration_requires_one_matching_physical_monitor() {
+        use super::{select_same, Monitor};
+        let original = Monitor {
+            display: 1,
+            serial: "TEST-01".into(),
+            model: "R45w-30".into(),
+            mfg: "LEN".into(),
+            bus: "/dev/i2c-7".into(),
+            connector: "card1-DP-2".into(),
+            ..Default::default()
+        };
+        let moved = Monitor {
+            display: 2,
+            connector: "card1-DP-3".into(),
+            ..original.clone()
+        };
+        let other = Monitor {
+            serial: "TEST-02".into(),
+            ..original.clone()
+        };
+        assert_eq!(
+            select_same(&original, vec![other.clone(), moved.clone()])
+                .unwrap()
+                .display,
+            2
+        );
+        assert!(select_same(&original, vec![other]).is_none());
+        assert!(select_same(&original, vec![original.clone(), moved]).is_none());
+        let anonymous = Monitor {
+            serial: "0000".into(),
+            ..original
+        };
+        let wrong_bus = Monitor {
+            bus: "/dev/i2c-8".into(),
+            ..anonymous.clone()
+        };
+        assert!(select_same(&anonymous, vec![wrong_bus]).is_none());
+        assert!(select_same(&anonymous, vec![anonymous.clone()]).is_some());
+    }
 
     fn assert_value(parsed: Option<(u8, VcpValue)>, expected: (u8, u16, u16)) {
         let (code, value) = parsed.expect("expected a valid VCP line");

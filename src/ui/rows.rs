@@ -306,8 +306,17 @@ mod tests {
     use super::*;
 
     fn app_for_test() -> (App, std::sync::mpsc::Receiver<Cmd>) {
+        let (app, commands, _) = app_with_events();
+        (app, commands)
+    }
+
+    fn app_with_events() -> (
+        App,
+        std::sync::mpsc::Receiver<Cmd>,
+        std::sync::mpsc::Sender<Ev>,
+    ) {
         let (tx, commands) = std::sync::mpsc::channel();
-        let (_, rx) = std::sync::mpsc::channel();
+        let (events, rx) = std::sync::mpsc::channel();
         let app = App {
             worker: Worker { tx, rx },
             conn: Conn::Ok(crate::ddc::Monitor::default()),
@@ -322,6 +331,7 @@ mod tests {
             .into_iter()
             .collect(),
             busy: false,
+            preview: Preview::default(),
             partial_read: false,
             toast: None,
             section: Section::Overview,
@@ -348,7 +358,147 @@ mod tests {
             rescue_status: None,
             feature_values: BTreeMap::new(),
         };
-        (app, commands)
+        (app, commands, events)
+    }
+
+    #[test]
+    fn preview_readback_replaces_only_the_queried_subset() {
+        let (mut app, _, events) = app_with_events();
+        let vcp = |value| VcpValue { value, max: 0xffff };
+        app.vals
+            .extend([(0xf2, vcp(3)), (0xf0, vcp(0x1131)), (0x98, vcp(720))]);
+        app.win_sources = [0x31, 0x11];
+        app.mode_hint = Some(MultiMode::PictureInPicture);
+        app.pending.extend([(0xf0, 0x1231), (0x12, 49)]);
+        events
+            .send(Ev::PreviewValues(
+                [(0x60, vcp(0x31)), (0xf4, vcp(0))].into(),
+            ))
+            .unwrap();
+        app.pump(&egui::Context::default());
+
+        assert_eq!(app.multi_mode(), MultiMode::Off);
+        assert_eq!(app.current_input(), Some(0x31));
+        assert_eq!(app.split_pair(), None);
+        assert_eq!(app.value(0xf0), None);
+        assert_eq!(app.value(0x98), None);
+        assert_eq!(app.value(0x10), Some(80));
+        assert_eq!(app.value(0x12), Some(49));
+        assert_eq!(app.value(0xf2), Some(3));
+        assert!(app.partial_read);
+    }
+
+    #[test]
+    fn link_preview_feature_readback_does_not_invalidate_mode_registers() {
+        let (mut app, _, events) = app_with_events();
+        app.vals.insert(
+            0xf4,
+            VcpValue {
+                value: 0x0200,
+                max: 0xffff,
+            },
+        );
+        let index = catalog::R45W_PORT_FEATURES[0];
+        events
+            .send(Ev::Feature {
+                index,
+                value: Some(1),
+            })
+            .unwrap();
+        app.pump(&egui::Context::default());
+        assert_eq!(app.feature_values.get(&index), Some(&1));
+        assert_eq!(app.multi_mode(), MultiMode::PictureByPicture);
+        assert!(!app.partial_read);
+    }
+
+    fn close_frame(
+        app: &mut App,
+        ctx: &egui::Context,
+        close_requested: bool,
+    ) -> Vec<egui::ViewportCommand> {
+        let mut input = egui::RawInput::default();
+        if close_requested {
+            input
+                .viewports
+                .get_mut(&egui::ViewportId::ROOT)
+                .unwrap()
+                .events
+                .push(egui::ViewportEvent::Close);
+        }
+        ctx.run(input, |ctx| {
+            app.pump(ctx);
+            if !app.intercept_preview_close(ctx) {
+                app.complete_preview_close(ctx);
+            }
+        })
+        .viewport_output
+        .remove(&egui::ViewportId::ROOT)
+        .unwrap()
+        .commands
+    }
+
+    #[test]
+    fn close_cancels_an_enqueued_preview_and_waits_for_worker_idle() {
+        let (mut app, commands, events) = app_with_events();
+        let ctx = egui::Context::default();
+        assert!(app.send(Cmd::SetPbpLayout(0x0101)));
+        assert!(matches!(commands.try_recv(), Ok(Cmd::SetPbpLayout(0x0101))));
+        assert_eq!(
+            close_frame(&mut app, &ctx, true),
+            vec![egui::ViewportCommand::CancelClose]
+        );
+        assert!(matches!(commands.try_recv(), Ok(Cmd::CancelPreview)));
+        app.restore_rescue();
+        assert!(commands.try_recv().is_err());
+
+        events.send(Ev::PreviewFinished).unwrap();
+        assert!(close_frame(&mut app, &ctx, false).is_empty());
+        events.send(Ev::Busy(false)).unwrap();
+        assert_eq!(
+            close_frame(&mut app, &ctx, false),
+            vec![egui::ViewportCommand::Close]
+        );
+    }
+
+    #[test]
+    fn failed_restore_cancels_the_deferred_close_and_offers_rescue() {
+        let (mut app, _commands, events) = app_with_events();
+        let ctx = egui::Context::default();
+        assert!(app.send(Cmd::SetPbpLayout(0x0101)));
+        assert_eq!(
+            close_frame(&mut app, &ctx, true),
+            vec![egui::ViewportCommand::CancelClose]
+        );
+        events
+            .send(Ev::Notice(Key::PreviewRestoreFailed, String::new(), true))
+            .unwrap();
+        events.send(Ev::PreviewFinished).unwrap();
+        events.send(Ev::Busy(false)).unwrap();
+        assert!(close_frame(&mut app, &ctx, false).is_empty());
+        assert!(app.preview.has_notice());
+        assert_eq!(app.rescue_status, Some((Key::PreviewRestoreFailed, true)));
+    }
+
+    #[test]
+    fn close_during_rescue_waits_for_readback_and_idle_even_after_notice() {
+        let (mut app, commands, events) = app_with_events();
+        let ctx = egui::Context::default();
+        app.restore_rescue();
+        assert!(matches!(commands.try_recv(), Ok(Cmd::Rescue { .. })));
+        events
+            .send(Ev::Notice(Key::WriteFailed, String::new(), true))
+            .unwrap();
+        assert_eq!(
+            close_frame(&mut app, &ctx, true),
+            vec![egui::ViewportCommand::CancelClose]
+        );
+        assert!(
+            commands.try_recv().is_err(),
+            "Rescue is not canceled like a preview"
+        );
+        events.send(Ev::Busy(false)).unwrap();
+        assert!(close_frame(&mut app, &ctx, false).is_empty());
+        assert_eq!(app.rescue_status, Some((Key::RescueFailed, true)));
     }
 
     fn slider_frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Pos2 {
@@ -453,10 +603,7 @@ mod tests {
             let ctx = egui::Context::default();
             click_mode_target(&mut app, &ctx, 0);
             match commands.try_recv().unwrap() {
-                Cmd::DisableMultiView { source, pbp } => {
-                    assert_eq!(source, expected);
-                    assert!(pbp);
-                }
+                Cmd::DisableMultiView { source } => assert_eq!(source, expected),
                 other => panic!("unexpected command: {:?}", std::mem::discriminant(&other)),
             }
         }
@@ -610,9 +757,8 @@ mod tests {
                     assert_eq!(app.busy, busy);
                 } else {
                     match (target, commands.try_recv().unwrap()) {
-                        (0, Cmd::DisableMultiView { source, pbp }) => {
+                        (0, Cmd::DisableMultiView { source }) => {
                             assert_eq!(source, Some(0x31));
-                            assert!(!pbp);
                         }
                         (
                             1,

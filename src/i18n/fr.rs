@@ -16,8 +16,14 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FooterControl, "contrôlé via DDC/CI"),
     (FooterShortcuts, "F1 / F2 — configuration A / B"),
     (Language, "Langue"),
-    (StartupWarningTitle, "Attention : cette application est en cours de développement"),
-    (StartupWarningBody, "L’application peut contenir des erreurs. Après une modification des réglages, le moniteur peut perdre l’image ou cesser de répondre. Un second écran peut être nécessaire pour ouvrir Secours et restaurer les réglages enregistrés."),
+    (
+        StartupWarningTitle,
+        "Attention : cette application est en cours de développement",
+    ),
+    (
+        StartupWarningBody,
+        "L’application peut contenir des erreurs. Après une modification des réglages, le moniteur peut perdre l’image ou cesser de répondre. Un second écran peut être nécessaire pour ouvrir Secours et restaurer les réglages enregistrés.",
+    ),
     (StartupWarningDismiss, "Compris"),
     (StartupWarningRescue, "Ouvrir Secours"),
     // navigation
@@ -30,21 +36,71 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (NavProfiles, "Profils"),
     (NavAdvanced, "Avancé"),
     (NavRescue, "Secours"),
-    (RescueDesc, "Enregistre une image fonctionnelle pour annuler une division cassée sans voir l'écran."),
+    (
+        RescueDesc,
+        "Enregistre une image fonctionnelle pour annuler une division cassée sans voir l'écran.",
+    ),
     (CardRescueBase, "État enregistré"),
-    (RescueEmpty, "Aucun état enregistré. Enregistrez-en un quand l'image est correcte."),
+    (
+        RescueEmpty,
+        "Aucun état enregistré. Enregistrez-en un quand l'image est correcte.",
+    ),
     (RescueSave, "Enregistrer l'état actuel"),
     (RescueSaved, "Enregistré"),
     (RescueSource, "Source"),
     (CardRescueRestore, "Récupération"),
-    (RescueHint, "Ferme la division et revient à l'image unique enregistrée sur sa source."),
+    (
+        RescueHint,
+        "Ferme la division et revient à l'image unique enregistrée sur sa source.",
+    ),
     (RescueArm, "Armer à la reconnexion"),
-    (RescueArmedWait, "Armé — en attente de la reconnexion du moniteur."),
+    (
+        RescueArmedWait,
+        "Armé — en attente de la reconnexion du moniteur.",
+    ),
     (RescueRestoreNow, "Restaurer maintenant"),
     (RescueRestored, "Image enregistrée restaurée."),
     (RescueFailed, "Impossible de restaurer l'image."),
-    (RescueNoMonitor, "Pas de moniteur — l'état est conservé et l'application surveille la connexion."),
-    (RescueNeedSingle, "Enregistrez uniquement avec une image unique."),
+    (
+        RescueNoMonitor,
+        "Pas de moniteur — l'état est conservé et l'application surveille la connexion.",
+    ),
+    (
+        RescueNeedSingle,
+        "Enregistrez uniquement avec une image unique.",
+    ),
+    // monitor-change preview
+    (PreviewTitle, "Aperçu de la modification du moniteur"),
+    (PreviewApplying, "Application des réglages du moniteur…"),
+    (
+        PreviewCountdown,
+        "Conserver ces réglages ? Sans confirmation, les réglages au démarrage seront rétablis dans {} s.",
+    ),
+    (PreviewKeep, "Conserver"),
+    (PreviewRevert, "Rétablir"),
+    (PreviewKeeping, "Conservation des réglages du moniteur…"),
+    (PreviewKept, "Les réglages du moniteur ont été conservés."),
+    (
+        PreviewRestoring,
+        "Rétablissement des réglages au démarrage…",
+    ),
+    (
+        PreviewUnavailable,
+        "Impossible de lancer l’aperçu en toute sécurité.",
+    ),
+    (
+        PreviewReverted,
+        "Les réglages au démarrage ont été rétablis.",
+    ),
+    (
+        PreviewRestoreFailedTitle,
+        "Impossible de vérifier le rétablissement",
+    ),
+    (
+        PreviewRestoreFailed,
+        "L’application n’a pas pu vérifier que les réglages au démarrage ont été rétablis. Si l’image est inutilisable, ouvrez Secours.",
+    ),
+    (PreviewDismiss, "Fermer"),
     // disconnected banner
     (BannerTitle, "Le moniteur n’est pas connecté"),
     (
@@ -54,7 +110,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (BannerRetry, "Relancer la recherche"),
     (Details, "Détails techniques"),
     // errors
-    (ErrNoDisplay, "Aucun moniteur répondant via DDC/CI n’a été trouvé."),
+    (
+        ErrNoDisplay,
+        "Aucun moniteur répondant via DDC/CI n’a été trouvé.",
+    ),
     (
         ErrLaptop,
         "La dalle d’un ordinateur portable ne prend pas en charge DDC/CI — seul un moniteur externe peut être contrôlé.",
@@ -67,10 +126,16 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (ErrNotConnected, "Le moniteur n’est pas connecté."),
     (ErrCreateDir, "Impossible de créer {} : {}"),
     (ErrSaveProfiles, "Impossible d’enregistrer les profils : {}"),
-    (ErrSaveSettings, "Impossible d’enregistrer les paramètres : {}"),
+    (
+        ErrSaveSettings,
+        "Impossible d’enregistrer les paramètres : {}",
+    ),
     // overview
     (OvTitle, "Vue d’ensemble"),
-    (OvDesc, "Les paramètres essentiels du moniteur, au même endroit."),
+    (
+        OvDesc,
+        "Les paramètres essentiels du moniteur, au même endroit.",
+    ),
     (OvMode, "Mode d’affichage"),
     (OvSource, "Source active"),
     (OvBrightness, "Luminosité"),
@@ -85,16 +150,34 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardWindows, "Fenêtres de l’écran partagé"),
     (SaveAs, "Enregistrer sous {}"),
     (NoSplit, "Aucun partage d’image actif."),
-    (ModeHint, "Lors d’un changement de mode, l’écran peut devenir noir un instant — c’est normal."),
+    (
+        ModeHint,
+        "Lors d’un changement de mode, l’écran peut devenir noir un instant — c’est normal.",
+    ),
     // screen preview
     (CardScreen, "Moniteur et partage d’écran"),
-    (ScreenAspectEdid, "Format d’image issu de l’EDID du moniteur."),
-    (ScreenAspectModel, "Format d’image reconnu d’après le modèle du moniteur."),
-    (ScreenAspectDesktop, "Format d’image issu du mode actuel du bureau."),
-    (ScreenAspectDefault, "Format d’image inconnu — le dessin 16:9 est indicatif."),
+    (
+        ScreenAspectEdid,
+        "Format d’image issu de l’EDID du moniteur.",
+    ),
+    (
+        ScreenAspectModel,
+        "Format d’image reconnu d’après le modèle du moniteur.",
+    ),
+    (
+        ScreenAspectDesktop,
+        "Format d’image issu du mode actuel du bureau.",
+    ),
+    (
+        ScreenAspectDefault,
+        "Format d’image inconnu — le dessin 16:9 est indicatif.",
+    ),
     (ScreenThisPc, "CET ORDINATEUR"),
     (ScreenFull, "PLEIN ÉCRAN"),
-    (ScreenApproxSplit, "L’aperçu du partage est approximatif : le moniteur n’a pas confirmé cette disposition."),
+    (
+        ScreenApproxSplit,
+        "L’aperçu du partage est approximatif : le moniteur n’a pas confirmé cette disposition.",
+    ),
     // picture
     (ImgTitle, "Image"),
     (
@@ -104,13 +187,19 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardImageParams, "Paramètres d’image"),
     // color
     (ColTitle, "Couleur"),
-    (ColDesc, "Température de couleur, préréglages et correction des canaux RGB."),
+    (
+        ColDesc,
+        "Température de couleur, préréglages et correction des canaux RGB.",
+    ),
     (CardColorTemp, "Température de couleur"),
     (CardColorPreset, "Préréglage de couleur"),
     (CardRgb, "Canaux RGB"),
     // inputs
     (InTitle, "Entrées"),
-    (InDesc, "Choisissez le signal que le moniteur doit afficher."),
+    (
+        InDesc,
+        "Choisissez le signal que le moniteur doit afficher.",
+    ),
     (CardInput, "Entrée"),
     (
         InSwitchHint,
@@ -124,28 +213,64 @@ pub const ENTRIES: &[(Key, &str)] = &[
     ),
     (MvMode, "Mode"),
     (CardLayouts, "Disposition des fenêtres"),
-    (LayoutHint, "Chaque vignette dessine la division demandée par son code ; ? signale une disposition que le moniteur n’a pas confirmée. Écrire une disposition peut interrompre l’image."),
+    (
+        LayoutHint,
+        "Chaque vignette dessine la division demandée par son code ; ? signale une disposition que le moniteur n’a pas confirmée. Écrire une disposition peut interrompre l’image.",
+    ),
     (CardTrueSplit, "True Split"),
-    (TrueSplitHint, "Deux fenêtres côte à côte. Ce moniteur applique 50/50 et environ 70/30 ; les autres codes de disposition ne changent pas l’image."),
-    (TrueSplitUsbCNote, "True Split fonctionne uniquement en USB-C. Basculez le moniteur sur son entrée USB-C pour l’utiliser."),
-    (TrueSplitSourceNote, "Les deux moitiés affichent la même image USB-C, mais le système voit deux moniteurs. Réglez leur disposition dans les réglages d’affichage."),
-    (TrueSplitRefreshNote, "True Split switches the link and creates two screens; the app enables both external screens, disables the built-in panel if it turns on by itself, and sets both to 60 Hz."),
+    (
+        TrueSplitHint,
+        "Deux fenêtres côte à côte. Ce moniteur applique 50/50 et environ 70/30 ; les autres codes de disposition ne changent pas l’image.",
+    ),
+    (
+        TrueSplitUsbCNote,
+        "True Split fonctionne uniquement en USB-C. Basculez le moniteur sur son entrée USB-C pour l’utiliser.",
+    ),
+    (
+        TrueSplitSourceNote,
+        "Les deux moitiés affichent la même image USB-C, mais le système voit deux moniteurs. Réglez leur disposition dans les réglages d’affichage.",
+    ),
+    (
+        TrueSplitRefreshNote,
+        "True Split switches the link and creates two screens; the app enables both external screens, disables the built-in panel if it turns on by itself, and sets both to 60 Hz.",
+    ),
     (Split5050, "50 / 50"),
     (Split7030, "70 / 30"),
     (CardPbp, "Image côte à côte (PBP)"),
-    (PbpHint, "Deux sources côte à côte. Ce moniteur applique 50/50. Choisissez une source pour chaque moitié."),
+    (
+        PbpHint,
+        "Deux sources côte à côte. Ce moniteur applique 50/50. Choisissez une source pour chaque moitié.",
+    ),
     (CardPip, "Image dans l’image"),
-    (PipHint, "La seconde image occupe un quart de l’écran. Choisissez le coin où elle doit apparaître."),
-    (PipNeeds60Fmt, "L’image dans l’image nécessite une liaison à 60 Hz. L’écran fonctionne à {} Hz ; réduisez d’abord la fréquence de rafraîchissement dans les réglages d’affichage du système."),
-    (RefreshAuto60Fmt, "Above 60 Hz the app lowers the refresh rate to 60 Hz before switching (currently {} Hz)."),
-    (ErrRefresh60, "Could not switch the display to 60 Hz; nothing was changed."),
+    (
+        PipHint,
+        "La seconde image occupe un quart de l’écran. Choisissez le coin où elle doit apparaître.",
+    ),
+    (
+        PipNeeds60Fmt,
+        "L’image dans l’image nécessite une liaison à 60 Hz. L’écran fonctionne à {} Hz ; réduisez d’abord la fréquence de rafraîchissement dans les réglages d’affichage du système.",
+    ),
+    (
+        RefreshAuto60Fmt,
+        "Above 60 Hz the app lowers the refresh rate to 60 Hz before switching (currently {} Hz).",
+    ),
+    (
+        ErrRefresh60,
+        "Could not switch the display to 60 Hz; nothing was changed.",
+    ),
     (PipCornerTopLeft, "En haut à gauche"),
     (PipCornerTopRight, "En haut à droite"),
     (PipCornerBottomLeft, "En bas à gauche"),
     (PipCornerBottomRight, "En bas à droite"),
     (CardWindowsShort, "Fenêtres"),
-    (WindowsNote, "En PBP, les deux sources s'écrivent dans le registre 0x60 : la gauche dans l'octet bas, la droite dans l'octet haut. Aucun échange n'est nécessaire — la moitié droite se règle directement."),
-    (SourcesPreview, "Sources lues sur le moniteur — aperçu uniquement."),
+    (
+        WindowsNote,
+        "En PBP, les deux sources s'écrivent dans le registre 0x60 : la gauche dans l'octet bas, la droite dans l'octet haut. Aucun échange n'est nécessaire — la moitié droite se règle directement.",
+    ),
+    (
+        SourcesPreview,
+        "Sources lues sur le moniteur — aperçu uniquement.",
+    ),
     (SourceFmt, "Source : {}"),
     (InputUnknownFmt, "Entrée 0x{}"),
     // profiles
@@ -174,11 +299,17 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (Apply, "Appliquer"),
     (Overwrite, "Écraser"),
     (Delete, "Supprimer"),
-    (SaveSlotTip, "Enregistrer les paramètres actuels comme configuration {}"),
+    (
+        SaveSlotTip,
+        "Enregistrer les paramètres actuels comme configuration {}",
+    ),
     (Cancel, "Annuler"),
     // advanced
     (AdvTitle, "Avancé"),
-    (AdvDesc, "Fonctions moins courantes et paramètres du fabricant."),
+    (
+        AdvDesc,
+        "Fonctions moins courantes et paramètres du fabricant.",
+    ),
     (CardMonitor, "Fonctions du moniteur"),
     (VolLabel, "Volume"),
     (MuteLabel, "Couper le son"),
@@ -194,7 +325,10 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (CardReset, "Restauration des paramètres"),
     (ResetDesc, "Restaure les paramètres d’usine du moniteur."),
     (ResetBtn, "Restaurer les paramètres d’usine"),
-    (ResetConfirm, "Confirmer la restauration ? Les paramètres du moniteur reprendront leurs valeurs d’usine."),
+    (
+        ResetConfirm,
+        "Confirmer la restauration ? Les paramètres du moniteur reprendront leurs valeurs d’usine.",
+    ),
     (ResetYes, "Oui, restaurer"),
     (CardLog, "Journal"),
     (LogEmpty, "Aucune entrée."),
@@ -272,14 +406,34 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (ModePbp, "PBP"),
     (ModeTrueSplit, "True Split"),
     (SelfSource, "Source de cet ordinateur"),
-    (SelfSourceHint, "Nécessaire pour que l'image revienne sur ce bureau lorsque la division est désactivée."),
-    (SelfSourceUnknown, "Impossible de déterminer l'entrée utilisée par cet ordinateur — sélectionnez-la ci-dessus."),
-    (ErrSelfSourceUnknown, "La source de cet ordinateur n'est pas sélectionnée ; la division reste active."),
-    (ErrTrueSplitUsbC, "True Split nécessite l’entrée USB-C ; rien n’a été modifié."),
-    (SecondScreenNote, "Un second écran a été détecté — désactiver la division ne nécessite pas de changer de source."),
-    (NoSecondScreenNote, "Aucun second écran détecté — désactiver la division sélectionnera la source de cet ordinateur."),
-    (DisplaysUnknownNote, "Impossible de vérifier la liste des écrans — désactiver la division utilisera la source de cet ordinateur."),
-
+    (
+        SelfSourceHint,
+        "Nécessaire pour que l'image revienne sur ce bureau lorsque la division est désactivée.",
+    ),
+    (
+        SelfSourceUnknown,
+        "Impossible de déterminer l'entrée utilisée par cet ordinateur — sélectionnez-la ci-dessus.",
+    ),
+    (
+        ErrSelfSourceUnknown,
+        "La source de cet ordinateur n'est pas sélectionnée ; la division reste active.",
+    ),
+    (
+        ErrTrueSplitUsbC,
+        "True Split nécessite l’entrée USB-C ; rien n’a été modifié.",
+    ),
+    (
+        SecondScreenNote,
+        "Un second écran a été détecté — désactiver la division ne nécessite pas de changer de source.",
+    ),
+    (
+        NoSecondScreenNote,
+        "Aucun second écran détecté — désactiver la division sélectionnera la source de cet ordinateur.",
+    ),
+    (
+        DisplaysUnknownNote,
+        "Impossible de vérifier la liste des écrans — désactiver la division utilisera la source de cet ordinateur.",
+    ),
     // ── monitor feature labels and hints ────────────────────────────────
     (FnClockPhase, "Horloge / phase"),
     (FnRedOffset, "Décalage du rouge"),
@@ -320,25 +474,44 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (InfoOsdControl, "Contrôle de l’OSD"),
     (InfoVcpVersion, "Version du protocole VCP"),
     // write confirmation and read limitations
-    (WriteConfirmed, "Relecture de contrôle : {} paramètres confirmés"),
+    (
+        WriteConfirmed,
+        "Relecture de contrôle : {} paramètres confirmés",
+    ),
     (WriteMismatch, "Le moniteur n’a pas confirmé {} paramètres"),
-    (WriteUnconfirmed, "Commande envoyée — relecture complète indisponible"),
+    (
+        WriteUnconfirmed,
+        "Commande envoyée — relecture complète indisponible",
+    ),
     (WriteFailed, "Écriture interrompue : {}"),
-    (ExperimentalMulti, "PBP et PIP sont expérimentaux ; la lecture ne vérifie pas l’image réelle."),
+    (
+        ExperimentalMulti,
+        "PBP et PIP sont expérimentaux ; la lecture ne vérifie pas l’image réelle.",
+    ),
     (
         PartialRead,
         "Certains paramètres n’ont pas pu être lus. Les valeurs manquantes ne sont pas confirmées ; actualisez pour réessayer.",
     ),
-    (ProfileSkipped, "Le profil contient {} paramètres exclus de la réapplication automatique."),
-    (WindowsUnknown, "Les sources des fenêtres sont indisponibles ou non vérifiées."),
-    (ProfileBusy, "Attendez la fin de la lecture du moniteur avant d’enregistrer un profil."),
-
+    (
+        ProfileSkipped,
+        "Le profil contient {} paramètres exclus de la réapplication automatique.",
+    ),
+    (
+        WindowsUnknown,
+        "Les sources des fenêtres sont indisponibles ou non vérifiées.",
+    ),
+    (
+        ProfileBusy,
+        "Attendez la fin de la lecture du moniteur avant d’enregistrer un profil.",
+    ),
     // ── worker log ────────────────────────────────────────────────────
     (LogDetected, "Détecté {} (bus {})"),
     (LogFeatures, "Le moniteur signale {} fonctions"),
-    (LogCapsFailed, "Impossible de lire les fonctions du moniteur : {}"),
+    (
+        LogCapsFailed,
+        "Impossible de lire les fonctions du moniteur : {}",
+    ),
     (LogWrite, "Écriture {} = {}"),
-
     // ── --dump report ─────────────────────────────────────────────────
     (DumpMonitor, "Moniteur :  {} ({})"),
     (DumpBus, "Bus : {}   DDC/CI : {}"),
@@ -348,21 +521,35 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (DumpMode, "Mode d’image : {}"),
     (DumpSource, "Source : {}"),
     (DumpWindows, "Fenêtres : gauche = {}, droite = {}"),
-    (DumpCapsFailed, "Impossible de lire les fonctions du moniteur : {}"),
+    (
+        DumpCapsFailed,
+        "Impossible de lire les fonctions du moniteur : {}",
+    ),
     (DumpNoMonitor, "Moniteur non connecté."),
-    (DumpConnect, "Connectez le moniteur en USB-C / DP / HDMI et réessayez."),
+    (
+        DumpConnect,
+        "Connectez le moniteur en USB-C / DP / HDMI et réessayez.",
+    ),
     (DumpDetails, "Détails techniques : {}"),
-
     // ── about ─────────────────────────────────────────────────────────
     (NavAbout, "À propos"),
-    (AbtDesc, "Version de l’application, auteur et liens du projet."),
-    (AbtTagline, "Contrôle du moniteur Lenovo Legion R45w-30 via DDC/CI."),
+    (
+        AbtDesc,
+        "Version de l’application, auteur et liens du projet.",
+    ),
+    (
+        AbtTagline,
+        "Contrôle du moniteur Lenovo Legion R45w-30 via DDC/CI.",
+    ),
     (AbtCardApp, "Application"),
     (AbtAuthor, "Auteur"),
     (AbtLicense, "Licence"),
     (AbtSource, "Code source"),
     (AbtCardUpdates, "Mises à jour"),
-    (AbtUpdatesBody, "Les notes de version et les nouvelles versions sont publiées sur GitHub."),
+    (
+        AbtUpdatesBody,
+        "Les notes de version et les nouvelles versions sont publiées sur GitHub.",
+    ),
     (AbtReleases, "Ouvrir les versions sur GitHub"),
     // Lenovo feature controls — English fallback until translated.
     (FnOverdrive, "Over drive"),
@@ -374,22 +561,58 @@ pub const ENTRIES: &[(Key, &str)] = &[
     (FnUsbSpeed, "USB speed"),
     (FnKvm, "KVM over USB-C"),
     (FnOverclock, "Overclock"),
-    (HintOverdrive, "Pixel response overdrive — higher can add overshoot"),
+    (
+        HintOverdrive,
+        "Pixel response overdrive — higher can add overshoot",
+    ),
     (HintDcr, "Adjusts contrast dynamically with the picture"),
     (HintHdr, "High dynamic range mode reported by the monitor"),
     (HintScaling, "How the input picture fills the panel"),
     (HintGameMode, "Game-specific picture preset"),
-    (HintDpSelect, "DisplayPort link version; change only if the source needs it"),
-    (HintUsbSpeed, "Vitesse du concentrateur USB. Ce réglage peut modifier la fréquence de rafraîchissement de l’écran."),
-    (PortControlUnavailable, "Le moniteur n’a pas signalé la prise en charge de ce réglage via DDC/CI. Utilisez le menu du moniteur."),
-    (PortReadUnavailable, "Impossible de lire la valeur actuelle. Appuyez sur F5 pour réessayer."),
+    (
+        HintDpSelect,
+        "DisplayPort link version; change only if the source needs it",
+    ),
+    (
+        HintUsbSpeed,
+        "Vitesse du concentrateur USB. Ce réglage peut modifier la fréquence de rafraîchissement de l’écran.",
+    ),
+    (
+        PortControlUnavailable,
+        "Le moniteur n’a pas signalé la prise en charge de ce réglage via DDC/CI. Utilisez le menu du moniteur.",
+    ),
+    (
+        PortReadUnavailable,
+        "Impossible de lire la valeur actuelle. Appuyez sur F5 pour réessayer.",
+    ),
     (CardPortOsd, "Réglages dans le menu du moniteur"),
-    (MirroredPowerHint, "Pour réveiller un ordinateur compatible avec le bouton d’alimentation du moniteur, choisissez Port Settings > Mirrored Power Button > USB-C > On. HDMI a son propre réglage. L’application ne lit ni ne modifie ces options."),
-    (OtherPortOsdHint, "Dans Port Settings, vous pouvez aussi régler USB Charge, Super USB-C Charging, Smart Power et la version HDMI."),
-    (HintKvm, "Routes keyboard and mouse together with the video source"),
-    (HintOverclock, "Runs the panel above its nominal refresh rate"),
+    (
+        MirroredPowerHint,
+        "Pour réveiller un ordinateur compatible avec le bouton d’alimentation du moniteur, choisissez Port Settings > Mirrored Power Button > USB-C > On. HDMI a son propre réglage. L’application ne lit ni ne modifie ces options.",
+    ),
+    (
+        OtherPortOsdHint,
+        "Dans Port Settings, vous pouvez aussi régler USB Charge, Super USB-C Charging, Smart Power et la version HDMI.",
+    ),
+    (
+        HintKvm,
+        "Routes keyboard and mouse together with the video source",
+    ),
+    (
+        HintOverclock,
+        "Runs the panel above its nominal refresh rate",
+    ),
     (CardExtraFeatures, "Lenovo features"),
-    (ExtraFeaturesHint, "Written through the F8/F7 feature registers, the same way Lenovo Accessories and Display Manager does it."),
-    (ErrLocked, "Another monitor setting currently owns this function; nothing was changed."),
-    (TrueSplitArm, "I understand the screen will re-enumerate — enable True Split controls"),
+    (
+        ExtraFeaturesHint,
+        "Written through the F8/F7 feature registers, the same way Lenovo Accessories and Display Manager does it.",
+    ),
+    (
+        ErrLocked,
+        "Another monitor setting currently owns this function; nothing was changed.",
+    ),
+    (
+        TrueSplitArm,
+        "I understand the screen will re-enumerate — enable True Split controls",
+    ),
 ];

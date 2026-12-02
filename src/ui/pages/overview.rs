@@ -128,8 +128,7 @@ impl App {
                             Instant::now(),
                         ));
                     } else {
-                        let pbp = mode == MultiMode::PictureByPicture;
-                        self.send(Cmd::DisableMultiView { source, pbp });
+                        self.send(Cmd::DisableMultiView { source });
                     }
                 }
                 1 => {
@@ -159,15 +158,8 @@ impl App {
                                 Instant::now(),
                             ));
                         } else {
-                            // Close PIP/PBP before the split; the worker then
-                            // activates True Split and lowers both screens.
-                            if mode != MultiMode::Off {
-                                let source = self.current_input();
-                                self.send(Cmd::DisableMultiView {
-                                    source,
-                                    pbp: mode == MultiMode::PictureByPicture,
-                                });
-                            }
+                            // The worker closes PIP/PBP and activates True Split
+                            // inside a single guarded change.
                             self.win_sources = [0, 0];
                             self.mode_hint = Some(MultiMode::PictureByPicture);
                             self.set_feature(catalog::TRUE_SPLIT_FEATURE, 1);

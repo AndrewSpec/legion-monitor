@@ -112,7 +112,7 @@ impl App {
                     if pbp {
                         // Already in PBP: repair the layout without rewriting
                         // the sources.
-                        self.send(Cmd::Apply(vec![(0xf5, catalog::SplitLayout::Half.value())]));
+                        self.send(Cmd::SetPbpLayout(catalog::SplitLayout::Half.value()));
                     } else {
                         // The old pair may belong to PIP or True Split; the
                         // readback fills in the real one.
