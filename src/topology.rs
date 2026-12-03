@@ -375,7 +375,7 @@ fn pick_60_mode<'a>(
     modes
         .iter()
         .filter(|mode| {
-            size.map_or(true, |(width, height)| {
+            size.is_none_or(|(width, height)| {
                 mode.size.width == width && mode.size.height == height
             })
         })

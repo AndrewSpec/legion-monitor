@@ -216,7 +216,7 @@ impl App {
                     .stroke(Stroke::new(1.0_f32, BORDER)),
             )
             .show(ctx, |ui| {
-                ui.set_width((ctx.screen_rect().width() - 56.0).min(420.0).max(0.0));
+                ui.set_width((ctx.screen_rect().width() - 56.0).clamp(0.0, 420.0));
                 ui.heading(self.t(if phase == Phase::Idle {
                     Key::PreviewRestoreFailedTitle
                 } else {

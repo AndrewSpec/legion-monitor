@@ -507,7 +507,7 @@ pub const FEATURES: &[FeatureDef] = &[
         options: &[(0, "Off"), (1, "On")],
     },
     FeatureDef {
-        index: TRUE_SPLIT_FEATURE as u16,
+        index: TRUE_SPLIT_FEATURE,
         name: Key::FnTrueSplitState,
         hint: Key::TrueSplitHint,
         section: Section::MultiView,

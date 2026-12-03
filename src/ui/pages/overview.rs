@@ -149,21 +149,19 @@ impl App {
                         source: self.pbp_entry_source(),
                     });
                 }
-                3 => {
-                    if !true_split {
-                        if !usbc {
-                            self.toast = Some((
-                                self.t(Key::ErrTrueSplitUsbC).to_string(),
-                                true,
-                                Instant::now(),
-                            ));
-                        } else {
-                            // The worker closes PIP/PBP and activates True Split
-                            // inside a single guarded change.
-                            self.win_sources = [0, 0];
-                            self.mode_hint = Some(MultiMode::PictureByPicture);
-                            self.set_feature(catalog::TRUE_SPLIT_FEATURE, 1);
-                        }
+                3 if !true_split => {
+                    if !usbc {
+                        self.toast = Some((
+                            self.t(Key::ErrTrueSplitUsbC).to_string(),
+                            true,
+                            Instant::now(),
+                        ));
+                    } else {
+                        // The worker closes PIP/PBP and activates True Split
+                        // inside a single guarded change.
+                        self.win_sources = [0, 0];
+                        self.mode_hint = Some(MultiMode::PictureByPicture);
+                        self.set_feature(catalog::TRUE_SPLIT_FEATURE, 1);
                     }
                 }
                 _ => {}
