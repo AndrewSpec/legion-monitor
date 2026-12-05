@@ -247,13 +247,32 @@ impl Device<'_> {
             self.link_write(code, v)?;
             thread::sleep(Duration::from_millis(if code == 0xa5 { 400 } else { 120 }));
         }
-        self.wait_link(Duration::from_millis(1600))?;
-        if catalog::multi_mode(value(&ddc::read(self.monitor.display, &[0xf4]), 0xf4))
-            != MultiMode::Off
-        {
-            return Err("Monitor did not confirm single-picture mode".into());
+        // A re-detected display can still return stale mode/input values while
+        // the scaler settles. Retry the readback, not the mode-changing writes.
+        let deadline = Instant::now() + Duration::from_secs(8);
+        thread::sleep(Duration::from_millis(1600));
+        loop {
+            let error = match ddc::detect_same(self.startup) {
+                Ok(monitor) => {
+                    self.monitor = monitor;
+                    let observed = ddc::read(self.monitor.display, &[0x60, 0xf4]);
+                    if !single_feedback(Some(source), &observed, None).2 {
+                        return Ok(());
+                    }
+                    format!(
+                        "Monitor did not confirm single-picture mode on input {source:#04x} (F4={:?}, input={:?})",
+                        value(&observed, 0xf4),
+                        source_of(&observed)
+                    )
+                }
+                Err(error) => error,
+            };
+            let pause = Duration::from_secs(1);
+            if deadline.saturating_duration_since(Instant::now()) <= pause {
+                return Err(error);
+            }
+            thread::sleep(pause);
         }
-        Ok(())
     }
 
     fn at_60(&mut self) -> Result<(), String> {
@@ -781,32 +800,44 @@ mod tests {
                 &std::env::var_os("PATH").unwrap_or_default(),
             )))
             .unwrap();
-            let output = std::process::Command::new(std::env::current_exe().unwrap())
-                .args([
-                    "--exact",
-                    "worker::preview::tests::mock_worker_confirmation_and_rollback",
-                    "--nocapture",
-                ])
-                .env(CHILD, "1")
-                .env("PATH", path)
-                .env("LEGION_MOCK_SCENARIO", "single-32:9")
-                .env("LEGION_MOCK_CONNECTOR", "card1-DP-2")
-                .env("LEGION_MOCK_DESKTOP_MODE", "8")
-                .env("LEGION_MOCK_STATE_DIR", &state)
-                .env_remove("LEGION_MOCK_FAIL_SELECTOR")
-                .env_remove("LEGION_MOCK_LOCK_REPLY")
-                .output()
-                .unwrap();
-            for entry in std::fs::read_dir(&state).unwrap() {
-                std::fs::remove_file(entry.unwrap().path()).unwrap();
-            }
+            let run = |scenario, stale_single| {
+                let scenario_state = state.join(scenario);
+                std::fs::create_dir(&scenario_state).unwrap();
+                let output = std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "worker::preview::tests::mock_worker_confirmation_and_rollback",
+                        "--nocapture",
+                    ])
+                    .env(CHILD, scenario)
+                    .env("PATH", &path)
+                    .env("LEGION_MOCK_SCENARIO", scenario)
+                    .env("LEGION_MOCK_CONNECTOR", "card1-DP-2")
+                    .env("LEGION_MOCK_DESKTOP_MODE", "8")
+                    .env("LEGION_MOCK_STATE_DIR", &scenario_state)
+                    .env("LEGION_MOCK_STALE_SINGLE", stale_single)
+                    .env_remove("LEGION_MOCK_FAIL_SELECTOR")
+                    .env_remove("LEGION_MOCK_LOCK_REPLY")
+                    .output()
+                    .unwrap();
+                for entry in std::fs::read_dir(&scenario_state).unwrap() {
+                    std::fs::remove_file(entry.unwrap().path()).unwrap();
+                }
+                std::fs::remove_dir(&scenario_state).unwrap();
+                output
+            };
+            let pbp = run("pbp-32:9", "1");
+            // Fail fast when the close-PBP regression fails.
+            let single = pbp.status.success().then(|| run("single-32:9", "0"));
             std::fs::remove_dir(&state).unwrap();
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            assert!(
-                output.status.success() && stdout.contains("1 passed"),
-                "{stdout}\n{}",
-                String::from_utf8_lossy(&output.stderr)
-            );
+            for output in std::iter::once(pbp).chain(single) {
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                assert!(
+                    output.status.success() && stdout.contains("1 passed"),
+                    "{stdout}\n{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
             return;
         }
         let state = std::path::PathBuf::from(std::env::var_os("LEGION_MOCK_STATE_DIR").unwrap());
@@ -843,6 +874,28 @@ mod tests {
         };
         worker.tx.send(Cmd::Init).unwrap();
         finish(None);
+        if std::env::var(CHILD).as_deref() == Ok("pbp-32:9") {
+            let single = || {
+                worker
+                    .tx
+                    .send(Cmd::DisableMultiView { source: Some(0x31) })
+                    .unwrap();
+            };
+            single();
+            let (ready, notices) = finish(Some(false));
+            assert!(ready.is_some(), "revert must be offered after PBP closes");
+            assert_eq!(notices, [Key::PreviewReverted]);
+            assert_eq!(stored("f4"), "0200");
+            assert_eq!(stored("60"), "1131");
+
+            single();
+            let (ready, notices) = finish(Some(true));
+            assert!(ready.is_some(), "keep must be offered after PBP closes");
+            assert_eq!(notices, [Key::PreviewKept]);
+            assert_eq!(stored("f4"), "0000");
+            assert_eq!(stored("60"), "31");
+            return;
+        }
         let feature = |index, value| worker.tx.send(Cmd::SetFeature { index, value }).unwrap();
         feature(catalog::DP_VERSION_FEATURE, 0);
         assert_eq!(finish(Some(true)).1, [Key::PreviewKept]);

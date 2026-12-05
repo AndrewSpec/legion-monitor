@@ -7,6 +7,7 @@
 #
 # Values are plausible but not measured. Set LEGION_MOCK_STATE_DIR to a
 # private writable directory to persist indexed features and multi-view state.
+# LEGION_MOCK_STALE_SINGLE=1 makes the first readback after leaving PBP stale.
 
 scenario="${LEGION_MOCK_SCENARIO:-single-32:9}"
 connector="${LEGION_MOCK_CONNECTOR:-card1-DP-2}"
@@ -356,7 +357,16 @@ EOF
                     60) echo "VCP 60 SNC $source" ;;
                     F0|f0) echo "VCP f0 SNC $f0" ;;
                     F2|f2) echo "VCP f2 SNC $f2" ;;
-                    F4|f4) echo "VCP f4 SNC $f4" ;;
+                    F4|f4)
+                        stale=0
+                        if [ -n "$state_dir" ]; then load_state stale-single stale; fi
+                        if [ "$stale" = 1 ]; then
+                            save_state stale-single 0
+                            echo "VCP f4 SNC 0200"
+                        else
+                            echo "VCP f4 SNC $f4"
+                        fi
+                        ;;
                     F5|f5) echo "VCP f5 SNC $f5" ;;
                     F7|f7) echo "VCP f7 SNC $f7" ;;
                     F8|f8) echo "VCP f8 CNC 00 00 ${f8%??} ${f8#??}" ;;
@@ -394,7 +404,12 @@ EOF
                     save_state a5 "$value"
                     if [ "$((0x$true_split))" -eq 0 ]; then
                         case "$value" in
-                            0000) set_single "$primary" ;;
+                            0000)
+                                case "$f4:${LEGION_MOCK_STALE_SINGLE:-0}" in
+                                    0200:1|0201:1) save_state stale-single 1 ;;
+                                esac
+                                set_single "$primary"
+                                ;;
                             0200) save_state f4 0200 ;;
                         esac
                     fi
