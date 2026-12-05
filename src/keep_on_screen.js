@@ -30,23 +30,23 @@ function keepOnScreen(window) {
     }
 }
 
-function screenLayout() {
-    return workspace.screens.map(screen => {
-        const { x, y, width, height } = screen.geometry;
-        return [x, y, width, height].join(",");
-    }).sort().join(";");
-}
-
-let layout = screenLayout();
+// Output renegotiation can restore a stale window position after the screen
+// event, even when the final desktop bounds match the original ones. Recheck
+// the actual frame for three seconds after the last output change, not at idle.
 const settle = new QTimer();
-settle.singleShot = true;
 settle.interval = 150;
+let checksLeft = 0;
 settle.timeout.connect(() => {
-    const next = screenLayout();
-    if (!next || next === layout) {
-        return;
+    if (workspace.screens.length > 0) {
+        workspace.windowList().forEach(keepOnScreen);
     }
-    layout = next;
-    workspace.windowList().forEach(keepOnScreen);
+    if (--checksLeft === 0) {
+        settle.stop();
+    }
 });
-workspace.screensChanged.connect(() => settle.start());
+function scheduleRecovery() {
+    checksLeft = 20;
+    settle.start();
+}
+workspace.screensChanged.connect(scheduleRecovery);
+workspace.virtualScreenGeometryChanged.connect(scheduleRecovery);
