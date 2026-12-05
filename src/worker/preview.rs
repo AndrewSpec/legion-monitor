@@ -244,7 +244,16 @@ impl Device<'_> {
         // Skip the selector pair from the shared single plan: when necessary
         // it was already sent, and no F7 write may follow a failed F8 write.
         for (code, v) in single_plan(Some(source), false).into_iter().skip(2) {
-            self.link_write(code, v)?;
+            // Clearing PBP can temporarily remove the DDC target between
+            // writes. Only replay a step that was not sent, on the same monitor.
+            match self.link_write(code, v) {
+                Err(error) if ddc::is_no_ddc_display(&error) => {
+                    log(self.events, error);
+                    self.reconnect()?;
+                    self.link_write(code, v)?;
+                }
+                result => result?,
+            }
             thread::sleep(Duration::from_millis(if code == 0xa5 { 400 } else { 120 }));
         }
         // A re-detected display can still return stale mode/input values while
@@ -816,6 +825,7 @@ mod tests {
                     .env("LEGION_MOCK_DESKTOP_MODE", "8")
                     .env("LEGION_MOCK_STATE_DIR", &scenario_state)
                     .env("LEGION_MOCK_STALE_SINGLE", stale_single)
+                    .env("LEGION_MOCK_DROP_SINGLE_LINK", stale_single)
                     .env_remove("LEGION_MOCK_FAIL_SELECTOR")
                     .env_remove("LEGION_MOCK_LOCK_REPLY")
                     .output()
@@ -885,6 +895,7 @@ mod tests {
             let (ready, notices) = finish(Some(false));
             assert!(ready.is_some(), "revert must be offered after PBP closes");
             assert_eq!(notices, [Key::PreviewReverted]);
+            assert_eq!(stored("single-link"), "resumed");
             assert_eq!(stored("f4"), "0200");
             assert_eq!(stored("60"), "1131");
 
@@ -892,6 +903,7 @@ mod tests {
             let (ready, notices) = finish(Some(true));
             assert!(ready.is_some(), "keep must be offered after PBP closes");
             assert_eq!(notices, [Key::PreviewKept]);
+            assert_eq!(stored("single-link"), "resumed");
             assert_eq!(stored("f4"), "0000");
             assert_eq!(stored("60"), "31");
             return;

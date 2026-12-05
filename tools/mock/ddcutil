@@ -8,6 +8,7 @@
 # Values are plausible but not measured. Set LEGION_MOCK_STATE_DIR to a
 # private writable directory to persist indexed features and multi-view state.
 # LEGION_MOCK_STALE_SINGLE=1 makes the first readback after leaving PBP stale.
+# LEGION_MOCK_DROP_SINGLE_LINK=1 drops DDC when clearing a PBP layout.
 
 scenario="${LEGION_MOCK_SCENARIO:-single-32:9}"
 connector="${LEGION_MOCK_CONNECTOR:-card1-DP-2}"
@@ -260,8 +261,21 @@ set_source() {
 }
 
 if [ "${1:-}" = "--display" ]; then
+    display=$2
     shift 2
     while [ "${1#--}" != "$1" ]; do shift; done
+    if [ -n "$state_dir" ]; then
+        link=up
+        load_state single-link link
+        if [ "$link" = down ]; then
+            echo 'No displays implementing DDC/CI found' >&2
+            exit 1
+        fi
+        if [ "$link" != up ] && [ "$display" != 2 ]; then
+            echo 'ddcutil addressed the old display number' >&2
+            exit 1
+        fi
+    fi
 fi
 
 case "$1" in
@@ -270,8 +284,18 @@ case "$1" in
             echo "No displays found!" >&2
             exit 1
         fi
+        display=1
+        if [ -n "$state_dir" ]; then
+            link=up
+            load_state single-link link
+            if [ "$link" = down ]; then
+                save_state single-link reconnected
+                exit 0
+            fi
+            [ "$link" = up ] || display=2
+        fi
         cat <<EOF
-Display 1
+Display $display
    I2C bus:  /dev/i2c-7
    DRM_connector:           $connector
    EDID synopsis:
@@ -401,6 +425,10 @@ EOF
                     ;;
                 A5|a5)
                     value=$(printf '%04x' "$3") || exit 1
+                    if [ "$value:$link" = 0000:reconnected ]; then
+                        echo 'PBP disable step F2 was not sent after reconnect' >&2
+                        exit 1
+                    fi
                     save_state a5 "$value"
                     if [ "$((0x$true_split))" -eq 0 ]; then
                         case "$value" in
@@ -421,6 +449,9 @@ EOF
                 F2|f2)
                     value=$(printf '%04x' "$3") || exit 1
                     save_state f2 "$value"
+                    if [ "$value:$link" = 0000:reconnected ]; then
+                        save_state single-link resumed
+                    fi
                     case "$value:$f4" in
                         0001:0100|0001:0200)
                             if [ "$f0" != FFFF ]; then
@@ -439,6 +470,11 @@ EOF
                 F5|f5)
                     value=$(printf '%04x' "$3") || exit 1
                     save_state f5 "$value"
+                    if [ "$f5" != 0000 ]; then
+                        case "$value:$f4:${LEGION_MOCK_DROP_SINGLE_LINK:-0}" in
+                            0000:0200:1|0000:0201:1) save_state single-link down ;;
+                        esac
+                    fi
                     ;;
                 95|96|97|98)
                     value=$(printf '%d' "$3") || exit 1

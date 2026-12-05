@@ -552,6 +552,14 @@ pub fn locked_with_reply(display: u32, token: u16, locked_reply: u16) -> bool {
     }
 }
 
+/// `ddcutil` found no DDC/CI target, so the write was not sent.
+/// Unlike a failed reply to a write, this can be retried after reconnecting.
+pub fn is_no_ddc_display(error: &str) -> bool {
+    error
+        .trim()
+        .eq_ignore_ascii_case("No displays implementing DDC/CI found")
+}
+
 /// Whether a failed `setvcp` can still have applied.
 ///
 /// The R45w-30 answers EIO (or "Invalid value") while it switches PIP/PBP
