@@ -31,6 +31,11 @@ picture-in-picture). All monitor communication goes through `ddcutil`.
   Treat it as experimental until a full enable/disable cycle is verified on the
   physical monitor.
 
+On KDE Plasma 6, after the screen layout changes (for example during PBP or
+True Split), the app moves its window back onto a screen if it no longer fits
+within any active screen. This uses `busctl` and a temporary KWin script; it
+does not change KWin settings. Other desktops keep their normal window placement.
+
 The PIP rectangle uses VCP `0x95`–`0x98`, which take panel pixels
 rather than percentages. The monitor's **state register is `0xF4`**, not
 `0xF2`: `0x0100`/`0x0101` means PIP and `0x0200`/`0x0201` means PBP. `0xF2`

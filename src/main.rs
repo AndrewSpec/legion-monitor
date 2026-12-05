@@ -12,6 +12,7 @@ mod profiles;
 mod settings;
 mod topology;
 mod ui;
+mod window_recovery;
 mod worker;
 
 use catalog::{multi_mode, window_sources};
@@ -61,6 +62,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
+    let _window_recovery = window_recovery::WindowRecovery::start();
     eframe::run_native(
         about::NAME,
         options,
